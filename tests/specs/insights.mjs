@@ -13,13 +13,24 @@ export default async function ({ page, base, fixtures, check }) {
     await page.waitForSelector('#dashboard-section:not(.hidden)');
     await page.selectOption('#lang-switcher', 'de');
 
-    const income = await page.locator('#total-income').innerText();
-    check('headline figures render', /\d/.test(income), income);
+    const kpis = await page.locator('#dash-kpis .stat-value').allInnerTexts();
+    check('the dashboard leads with the headline figures',
+        kpis.length === 4 && kpis[0].includes('10.620') && kpis[3].includes('55,5'), kpis.join(' | '));
 
-    const summaryRows = await page.locator('#dashboard-view table tbody tr').count();
-    check('summary table lists categories', summaryRows === 6, `${summaryRows} rows`);
-    check('category cards render',
-        (await page.locator('#category-details-container > div').count()) === 6);
+    const summaryRows = await page.locator('#dash-summary tbody tr').count();
+    check('the summary lists one row per category', summaryRows === 6, `${summaryRows} rows`);
+
+    check('top movers need a period to compare against',
+        (await page.locator('#dash-movers .empty-note').count()) === 1);
+
+    await page.selectOption('#year-select', '2025');
+    const movers = (await page.locator('#dash-movers .meter-row').allInnerTexts())
+        .map(t => t.replace(/\s+/g, ' ').trim());
+    check('with a period they rank the biggest changes',
+        movers.length > 0 && movers.every(m => /[+−]/.test(m) && /€/.test(m)), movers.join(' | '));
+    check('a change is coloured by direction',
+        (await page.locator('#dash-movers .stat-delta[data-direction]').count()) === movers.length);
+    await page.selectOption('#year-select', 'all');
 
     await page.click('#open-category-modal-btn');
     const labels = await page.locator('#category-list-container label').allInnerTexts();
@@ -28,14 +39,13 @@ export default async function ({ page, base, fixtures, check }) {
         labels.join('|'));
 
     await page.click('#deselect-all-btn');
-    check('deselecting empties the summary',
-        (await page.locator('#dashboard-view table tbody tr').count()) === 0);
-    check('an empty expense chart explains itself',
-        await page.locator('#no-expense-data').isVisible());
+    check('deselecting empties the summary and says so',
+        (await page.locator('#dash-summary tbody tr').count()) === 0 &&
+        (await page.locator('#dash-summary .empty-note').count()) === 1);
 
     await page.click('#select-all-btn');
     check('select-all restores the summary',
-        (await page.locator('#dashboard-view table tbody tr').count()) === summaryRows);
+        (await page.locator('#dash-summary tbody tr').count()) === summaryRows);
     await page.click('#close-category-modal-btn');
 
     await page.click('.view-btn[data-view="timeline"]');
@@ -115,6 +125,23 @@ export default async function ({ page, base, fixtures, check }) {
         /Spalten/.test(await page.locator('#upload-error').innerText()));
     check('the input is cleared so the same corrected file re-triggers',
         (await page.locator('#csv-file-input').inputValue()) === '');
+
+    // The palette has eight slots and never cycles, so a file with more
+    // categories than that must fold the tail into one named series.
+    // (The rejected upload above left us on the upload screen already.)
+    await page.setInputFiles('#csv-file-input', join(fixtures, 'many-categories.csv'));
+    await page.waitForSelector('#dashboard-section:not(.hidden)');
+    await page.click('.view-btn[data-view="timeline"]');
+    const series = await page.evaluate(() => {
+        const chart = Chart.getChart(document.getElementById('category-timeline-chart'));
+        return { labels: chart.data.datasets.map(d => d.label), colours: chart.data.datasets.map(d => d.borderColor) };
+    });
+    check('twelve categories fold into eight distinct series',
+        series.labels.length === 8 &&
+        series.labels.at(-1).startsWith('Andere') &&
+        new Set(series.colours).size === 8,
+        series.labels.join(' | '));
+    await page.click('#reset-upload-btn');
 
     await page.setInputFiles('#csv-file-input', join(fixtures, 'foreign-currency.csv'));
     await page.waitForSelector('#dashboard-section:not(.hidden)');

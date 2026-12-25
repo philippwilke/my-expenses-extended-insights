@@ -58,7 +58,7 @@ export class UIManager {
         container.dataset.categories = categories.join('\u0000');
         container.innerHTML = categories.map((category, index) => `
             <div class="flex items-center gap-3 p-2 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg">
-                <input type="checkbox" id="cat-filter-${index}" value="${escapeHtml(category)}" class="cat-filter-cb w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600">
+                <input type="checkbox" id="cat-filter-${index}" value="${escapeHtml(category)}" class="cat-filter-cb w-4 h-4 rounded border-slate-300">
                 <label for="cat-filter-${index}" class="flex-grow text-sm cursor-pointer dark:text-slate-200">${escapeHtml(category)}</label>
             </div>
         `).join('');
@@ -91,7 +91,7 @@ export class UIManager {
             container.dataset.years = years.join(',');
             container.innerHTML = years.map((yr, idx) => `
                 <label class="flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-slate-300 dark:border-slate-600 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700">
-                    <input type="checkbox" class="year-checkbox w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600" value="${yr}">
+                    <input type="checkbox" class="year-checkbox w-4 h-4 rounded border-slate-300" value="${yr}">
                     <span class="w-3 h-3 rounded-full" style="background-color: ${palette.series(idx)}"></span>
                     ${yr}
                 </label>

@@ -15,21 +15,6 @@ export class ChartManager {
     }
 
     static update(state) {
-        const { currency } = CurrencyService.parseSelection(state.ui.currencySelect);
-        const formatter = new Intl.NumberFormat(undefined, { style: 'currency', currency });
-
-        if (state.ui.currentView === 'dashboard') {
-            const data = state.fullyFilteredTransactions;
-            const income = data.filter(t => t.type === 'income').reduce((s,t) => s + t.displayAmount, 0);
-            const expenses = data.filter(t => t.type === 'expense').reduce((s,t) => s + t.displayAmount, 0);
-
-            this.setText('total-income', formatter.format(income));
-            this.setText('total-expenses', formatter.format(-expenses));
-            this.setText('net-savings', formatter.format(income - expenses));
-
-            this.renderExpenseChart(data);
-        }
-
         if (state.ui.currentView === 'timeline') {
             this.renderCategoryTimeline(state);
             this.renderTotalNetTimeline(state);
@@ -43,24 +28,37 @@ export class ChartManager {
         const periods = this.getPeriods(state.processedTransactions, timeframe);
         const netByPeriod = this.sumByPeriodAndCategory(state.processedTransactions, periods, timeframe);
 
-        const activeCategories = state.categories.filter(cat => state.filters.categories.has(cat));
+        const active = state.categories.filter(cat => state.filters.categories.has(cat));
+        const { named, folded } = this.splitSeries(active, netByPeriod, periods);
 
-        const datasets = activeCategories.map(cat => {
-            const color = palette.series(state.categories.indexOf(cat));
+        const series = named.map((cat, i) => ({
+            label: cat,
+            colour: palette.series(i),
+            valueAt: period => netByPeriod.get(period.key)?.get(cat) ?? 0
+        }));
+
+        if (folded.length > 0) {
+            series.push({
+                label: I18nService.format('otherCategoriesCount', { count: folded.length }),
+                colour: palette.other(),
+                valueAt: period => folded.reduce((sum, cat) => sum + (netByPeriod.get(period.key)?.get(cat) ?? 0), 0)
+            });
+        }
+
+        const datasets = series.map(({ label, colour, valueAt }) => {
             let running = 0;
-
             const values = periods.map(period => {
-                const value = netByPeriod.get(period.key)?.get(cat) ?? 0;
+                const value = valueAt(period);
                 if (mode !== 'cumulative') return value;
                 running += value;
                 return running;
             });
 
             return {
-                label: cat,
+                label,
                 data: values,
-                borderColor: color,
-                backgroundColor: `${color}22`,
+                borderColor: colour,
+                backgroundColor: `${colour}22`,
                 tension: 0.3,
                 fill: mode === 'cumulative',
                 pointRadius: 3
@@ -72,6 +70,24 @@ export class ChartManager {
             data: { labels: periods.map(p => p.label), datasets },
             options: this.getOptions(state, { allowNegative: true, showLegend: true })
         });
+    }
+
+    /**
+     * The palette has eight slots and they are never cycled, so only the eight
+     * largest categories get one of their own; the rest share a single
+     * "Other" line.
+     */
+    static splitSeries(categories, netByPeriod, periods) {
+        const weight = cat => periods.reduce(
+            (sum, period) => sum + Math.abs(netByPeriod.get(period.key)?.get(cat) ?? 0), 0);
+
+        if (categories.length <= palette.seriesCount) return { named: categories, folded: [] };
+
+        const ranked = [...categories].sort((a, b) => weight(b) - weight(a));
+        return {
+            named: ranked.slice(0, palette.seriesCount - 1),
+            folded: ranked.slice(palette.seriesCount - 1)
+        };
     }
 
     static renderTotalNetTimeline(state) {
@@ -213,11 +229,6 @@ export class ChartManager {
         this.instances.delete(id);
     }
 
-    static setText(id, text) {
-        const el = document.getElementById(id);
-        if (el) el.textContent = text;
-    }
-
     static getPeriods(data, timeframe) {
         const end = this.rangeEnd(data);
 
@@ -277,40 +288,6 @@ export class ChartManager {
             if (!Number.isFinite(time)) return best;
             return best === null ? time : pick(best, time);
         }, null);
-    }
-
-    static renderExpenseChart(data) {
-        const canvas = document.getElementById('expense-chart');
-        if (!canvas) return;
-        const cats = {};
-        data.filter(t => t.type === 'expense').forEach(t => cats[t.category] = (cats[t.category] || 0) + t.displayAmount);
-
-        const isEmpty = Object.keys(cats).length === 0;
-        canvas.classList.toggle('hidden', isEmpty);
-        document.getElementById('no-expense-data')?.classList.toggle('hidden', !isEmpty);
-        if (isEmpty) {
-            this.destroy('expense-chart');
-            return;
-        }
-
-        this.draw('expense-chart', {
-            type: 'doughnut',
-            data: {
-                labels: Object.keys(cats),
-                datasets: [{ data: Object.values(cats), backgroundColor: Object.keys(cats).map((_, i, all) => palette.ranked(i, all.length)), borderWidth: 1 }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) => `${ctx.label}: ${I18nService.formatCurrency(ctx.raw, CurrencyService.parseSelection(AppStore.state.ui.currencySelect).currency)}`
-                        }
-                    }
-                }
-            }
-        });
     }
 
 }

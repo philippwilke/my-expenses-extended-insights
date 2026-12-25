@@ -11,16 +11,15 @@ export default async function ({ page, base, fixtures, check }) {
     await page.selectOption('#lang-switcher', 'de');
     await page.click('.view-btn[data-view="cashflow"]');
 
-    const text = id => page.locator(`#${id}`).innerText();
+    const values = () => page.locator('#cf-kpis .stat-value').allInnerTexts();
+    const deltas = () => page.locator('#cf-kpis .stat-delta').allInnerTexts();
 
+    const kpis = await values();
     check('income, expenses and balance are stated',
-        (await text('cf-income')).includes('10.620') &&
-        (await text('cf-expense')).includes('4.727') &&
-        (await text('cf-net')).includes('5.892'),
-        `${await text('cf-income')} / ${await text('cf-expense')} / ${await text('cf-net')}`);
+        kpis[0].includes('10.620') && kpis[1].includes('4.727') && kpis[2].includes('5.892'),
+        kpis.join(' / '));
 
-    check('the savings rate is derived from them',
-        (await text('cf-rate')).startsWith('55,5'), await text('cf-rate'));
+    check('the savings rate is derived from them', kpis[3].startsWith('55,5'), kpis[3]);
 
     // The whole splits into its parts; every part is also named in the legend,
     // so identity never rests on colour alone.
@@ -67,12 +66,24 @@ export default async function ({ page, base, fixtures, check }) {
 
     // Deltas only mean something once a period is selected.
     check('no period selected means no delta',
-        (await text('cf-income-delta')).trim() === '');
+        (await deltas()).every(d => d.trim() === ''));
+
     await page.selectOption('#year-select', '2025');
+    const withDelta = await deltas();
+    const directions = await page.locator('#cf-kpis .stat-delta[data-direction]').evaluateAll(
+        els => els.map(e => e.dataset.direction));
     check('selecting a year compares it with the one before',
-        /€/.test(await text('cf-income-delta')) &&
-        ['up', 'down', 'flat'].includes(await page.locator('#cf-income-delta').getAttribute('data-direction')),
-        await text('cf-income-delta'));
+        withDelta.some(d => d.includes('€')) &&
+        directions.length === 3 &&
+        directions.every(d => ['up', 'down', 'flat'].includes(d)),
+        `${withDelta.filter(Boolean).join(' | ')} :: ${directions.join(',')}`);
+
+    // Spending less is an improvement even though the figure fell.
+    const expenseDirection = await page.locator('#cf-kpis .stat-delta').nth(1).getAttribute('data-direction');
+    const expenseText = (await deltas())[1];
+    check('a delta is coloured by whether it is good, not by its sign',
+        expenseText.startsWith('+') ? expenseDirection === 'down' : expenseDirection === 'up',
+        `${expenseText} -> ${expenseDirection}`);
     await page.selectOption('#year-select', 'all');
 
     // The shared filter must reach this view like any other.

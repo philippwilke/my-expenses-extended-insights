@@ -2,6 +2,8 @@ import { AppStore } from '../store/AppStore.js';
 import { BreakdownService } from '../services/BreakdownService.js';
 import { CurrencyService } from '../services/CurrencyService.js';
 import { I18nService } from '../services/I18nService.js';
+import { PeriodService } from '../services/PeriodService.js';
+import { formatPercent, renderKpiRow } from './KpiRow.js';
 import { escapeHtml } from '../../../assets/js/dom.js';
 import { palette } from './palette.js';
 
@@ -57,43 +59,15 @@ export class CashflowView {
         const money = amount => I18nService.formatCurrency(amount, currency);
         const transactions = state.fullyFilteredTransactions;
 
-        this.renderKpis(transactions, state, money);
+        renderKpiRow(document.getElementById('cf-kpis'), {
+            transactions,
+            previous: PeriodService.previous(state.categoryFilteredTransactions, state.filters),
+            money
+        });
         this.renderFlow(transactions, money);
         this.syncToggles();
         this.renderBreadcrumb();
         this.renderBreakdown(transactions, money);
-    }
-
-    static renderKpis(transactions, state, money) {
-        const { income, expense, net } = BreakdownService.totals(transactions);
-        const rate = income > 0 ? net / income : 0;
-
-        setText('cf-income', money(income));
-        setText('cf-expense', money(expense));
-        setText('cf-net', money(net));
-        setText('cf-rate', income > 0 ? formatPercent(rate) : '–');
-        setText('cf-rate-note', income > 0 ? I18nService.format('savingsRateNote', { net: money(net) }) : '');
-
-        const previous = BreakdownService.totals(previousPeriod(state));
-        this.renderDelta('cf-income-delta', income, previous.income, money, 'more-is-good');
-        this.renderDelta('cf-expense-delta', expense, previous.expense, money, 'less-is-good');
-        this.renderDelta('cf-net-delta', net, previous.net, money, 'more-is-good');
-    }
-
-    static renderDelta(id, current, previous, money, polarity) {
-        const el = document.getElementById(id);
-        if (!el) return;
-
-        if (!previous) {
-            el.textContent = '';
-            el.removeAttribute('data-direction');
-            return;
-        }
-
-        const change = current - previous;
-        const better = polarity === 'more-is-good' ? change > 0 : change < 0;
-        el.dataset.direction = change === 0 ? 'flat' : (better ? 'up' : 'down');
-        el.textContent = `${change > 0 ? '+' : '−'}${money(Math.abs(change))} ${I18nService.get('vsPrevious')}`;
     }
 
     /** One whole split into its parts: expense categories plus what is left over. */
@@ -255,29 +229,5 @@ function labelOf(item) {
     return item.key || I18nService.get('withoutSubcategory');
 }
 
-function formatPercent(share) {
-    return new Intl.NumberFormat(I18nService.locale(), {
-        style: 'percent',
-        maximumFractionDigits: 1
-    }).format(share);
-}
 
-function setText(id, text) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
-}
 
-/** The same span of time immediately before the selected one, for the deltas. */
-function previousPeriod(state) {
-    const { year, month } = state.filters;
-    if (year === 'all') return [];
-
-    const currentYear = Number(year);
-    return state.categoryFilteredTransactions.filter(t => {
-        const date = new Date(t.date);
-        if (month === 'all') return date.getFullYear() === currentYear - 1;
-
-        const target = new Date(currentYear, Number(month) - 2, 1);
-        return date.getFullYear() === target.getFullYear() && date.getMonth() === target.getMonth();
-    });
-}

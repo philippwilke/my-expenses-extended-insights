@@ -6,6 +6,7 @@ import { ChartManager } from './ui/ChartManager.js';
 import { TableManager } from './ui/TableManager.js';
 import { CompareManager } from './services/CompareManager.js';
 import { CashflowView } from './ui/CashflowView.js';
+import { DashboardView } from './ui/DashboardView.js';
 import { I18nService } from './services/I18nService.js';
 
 class App {
@@ -17,6 +18,7 @@ class App {
             TableManager.init();
             CompareManager.init();
             CashflowView.init();
+            DashboardView.init();
             this.bindEvents();
 
             ExchangeRateService.checkAvailability();
