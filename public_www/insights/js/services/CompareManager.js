@@ -172,8 +172,7 @@ export class CompareManager {
 
     static getOptions(state) {
         const { currency } = CurrencyService.parseSelection(state.ui.currencySelect);
-        const isDark = state.ui.theme === 'dark';
-        const textColor = isDark ? '#94a3b8' : '#64748b';
+        const chrome = palette.chrome();
 
         return {
             responsive: true,
@@ -181,18 +180,18 @@ export class CompareManager {
             scales: {
                 y: {
                     ticks: {
-                        color: textColor,
+                        color: chrome.textSecondary,
                         callback: v => I18nService.formatCurrency(v, currency)
                     },
-                    grid: { color: isDark ? '#334155' : '#e2e8f0' }
+                    grid: { color: chrome.grid }
                 },
                 x: {
-                    ticks: { color: textColor },
+                    ticks: { color: chrome.textSecondary },
                     grid: { display: false }
                 }
             },
             plugins: {
-                legend: { labels: { color: textColor } },
+                legend: { labels: { color: chrome.textSecondary, usePointStyle: true, boxWidth: 8 } },
                 tooltip: {
                     callbacks: {
                         label: (ctx) => `${ctx.dataset.label}: ${I18nService.formatCurrency(ctx.parsed.y, currency)}`

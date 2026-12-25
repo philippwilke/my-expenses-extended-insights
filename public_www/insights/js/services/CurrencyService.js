@@ -43,9 +43,13 @@ export class CurrencyService {
                 const sourceRate = convertible ? rateFor(t.date, source) : null;
                 const targetRate = convertible ? rateFor(t.date, target) : null;
 
+                const converted = Boolean(sourceRate && targetRate);
                 return {
                     ...t,
-                    displayAmount: sourceRate && targetRate ? (t.amount / sourceRate) * targetRate : t.amount
+                    displayAmount: converted ? (t.amount / sourceRate) * targetRate : t.amount,
+                    // Without a rate the amount stays in its own currency while
+                    // carrying the target currency's symbol, so rows say so.
+                    rateMissing: convertible && !converted
                 };
             });
 

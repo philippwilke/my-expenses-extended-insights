@@ -178,9 +178,7 @@ export class ChartManager {
     }
 
     static getOptions(state, { allowNegative = false, showLegend = false } = {}) {
-        const isDark = state.ui.theme === 'dark';
-        const textColor = isDark ? '#94a3b8' : '#64748b';
-        const gridColor = isDark ? '#334155' : '#e2e8f0';
+        const chrome = palette.chrome();
         const { currency } = CurrencyService.parseSelection(state.ui.currencySelect);
 
         return {
@@ -188,25 +186,25 @@ export class ChartManager {
             maintainAspectRatio: false,
             scales: {
                 x: {
-                    ticks: { color: textColor },
+                    ticks: { color: chrome.textSecondary },
                     grid: { display: false }
                 },
                 y: {
                     beginAtZero: !allowNegative,
                     ticks: {
-                        color: textColor,
+                        color: chrome.textSecondary,
                         callback: (v) => new Intl.NumberFormat(undefined, {
                             style: 'currency', currency, maximumSignificantDigits: 3
                         }).format(v)
                     },
                     grid: {
-                        color: (ctx) => ctx.tick.value === 0 ? '#ef4444' : gridColor,
+                        color: (ctx) => ctx.tick.value === 0 ? chrome.axis : chrome.grid,
                         lineWidth: (ctx) => ctx.tick.value === 0 ? 2 : 1
                     }
                 }
             },
             plugins: {
-                legend: { display: showLegend, labels: { color: textColor } },
+                legend: { display: showLegend, labels: { color: chrome.textSecondary, usePointStyle: true, boxWidth: 8 } },
                 tooltip: {
                     mode: 'index',
                     intersect: false,

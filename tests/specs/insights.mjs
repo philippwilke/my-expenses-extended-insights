@@ -85,7 +85,40 @@ export default async function ({ page, base, fixtures, check }) {
     await page.fill('#transaction-search', 'miete');
     check('search narrows the list',
         (await page.locator('#transactions-table-body tr').count()) === 3);
+    check('the search also matches the subcategory',
+        await (async () => {
+            await page.fill('#transaction-search', 'nebeneinkunft');
+            return (await page.locator('#transactions-table-body tr').count()) === 1;
+        })());
     await page.fill('#transaction-search', '');
+
+    check('the row count is stated',
+        /19/.test(await page.locator('#tx-count').innerText()), await page.locator('#tx-count').innerText());
+
+    // Sorting: clicking a header sorts by it and flips on a second click.
+    const firstAmount = async () => (await page.locator('#transactions-table-body tr td.numeric').first().innerText()).trim();
+    await page.click('.tx-sort[data-sort="amount"]');
+    const ascending = await firstAmount();
+    check('sorting by amount marks the column',
+        (await page.locator('th[aria-sort="ascending"] .tx-sort').getAttribute('data-sort')) === 'amount');
+    await page.click('.tx-sort[data-sort="amount"]');
+    const descending = await firstAmount();
+    check('clicking again reverses it',
+        ascending !== descending &&
+        (await page.locator('th[aria-sort="descending"] .tx-sort').getAttribute('data-sort')) === 'amount',
+        `${ascending} -> ${descending}`);
+    await page.click('.tx-sort[data-sort="date"]');
+
+    check('subcategories are shown under their category',
+        (await page.locator('#transactions-table-body .row-sub').count()) > 0);
+
+    // An amount that could not be converted still carries the target symbol,
+    // so the row itself has to say that it is not converted.
+    const unconverted = page.locator('#transactions-table-body .rate-missing');
+    check('an unconverted amount is marked on its own row',
+        (await unconverted.count()) === 1 &&
+        /Wechselkurs/.test(await unconverted.first().getAttribute('title')),
+        await unconverted.first().getAttribute('title'));
 
     await page.selectOption('#currency-select', 'JPY_ONLY');
     check('"JPY only" keeps only natively booked JPY rows',

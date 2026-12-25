@@ -274,3 +274,58 @@ button.meter-row:hover { background: var(--surface-hover); }
     font-size: 0.875rem;
     color: var(--text-secondary);
 }
+
+/* --- Sortable table headers --------------------------------------------- */
+
+.data-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-card);
+    z-index: 1;
+}
+
+.tx-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+}
+
+.tx-sort:hover { color: var(--text-primary); }
+.tx-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tx-sort::after {
+    content: "";
+    font-size: 0.7em;
+}
+
+th[aria-sort="ascending"] .tx-sort::after { content: "▲"; }
+th[aria-sort="descending"] .tx-sort::after { content: "▼"; }
+th[aria-sort] .tx-sort { color: var(--text-primary); }
+
+.amount-income { color: var(--delta-up); font-weight: 600; }
+.amount-expense { color: var(--text-primary); font-weight: 600; }
+.row-sub { color: var(--text-secondary); font-size: 0.8125rem; }
+
+.rate-missing {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1em;
+    height: 1.1em;
+    margin-left: 0.35rem;
+    border-radius: 50%;
+    background: var(--status-warning);
+    color: #0b0b0b;
+    font-size: 0.7em;
+    font-weight: 700;
+    text-decoration: none;
+    vertical-align: middle;
+}
