@@ -11,20 +11,26 @@ Tailwind from a CDN, and all data stays in the browser.
 public_www/
 ├── index.html              Dashboard - lists the tools from tools.json
 ├── tools.json              Tool cards shown on the dashboard
-├── assets/js/              Shared by every page
-│   ├── dom.js              escapeHtml
-│   ├── i18n.js             Supported languages, locales, tiny translator
-│   └── preferences.js      Theme + language: read, persist, apply
-├── insights/               Insights tool (ES modules under insights/js)
-├── statement-parser/       Bank statement parser (single page)
-└── differ/                 Transaction differ (single page)
+├── assets/
+│   ├── css/tokens.css      Colours, surfaces, the validated chart palette
+│   ├── css/components.css  Cards, stat tiles, meter rows, tables
+│   └── js/                 dom.js, i18n.js, preferences.js, dashboard.js
+├── insights/js/            store/, services/, ui/
+├── statement-parser/js/    main.js, parsers/{triodos,paypay,hanseatic}.js
+└── differ/js/              main.js, TransactionProcessor.js, diff.js
 
-tests/                      Browser tests (dev only, never deployed)
+tests/                      Dev only, never deployed
 ├── run.mjs                 Entry point behind `npm test`
-├── specs/                  One file per tool
-├── fixtures/               Sample CSV exports
+├── unit/                   Pure modules, in node
+├── specs/                  One file per tool, in a browser
+├── fixtures/               Sample exports
 └── support/                Static server, CDN stubbing, reporting
 ```
+
+No page carries inline JavaScript; each loads one module. Colour lives in
+`tokens.css` only - charts draw on canvas and cannot read CSS, so they resolve
+the same custom properties through `getComputedStyle` rather than keeping a
+second copy of the palette.
 
 Theme and language are stored under the `theme` and `language` keys in
 `localStorage`, so a choice made in one tool applies to all of them. German,
@@ -45,9 +51,27 @@ new tool only needs a folder and an entry there:
 
 ### Insights (`/insights`)
 
-Visualises a CSV export from My Expenses: dashboard totals, expenses per
-category, a timeline, a year-over-year comparison and a searchable transaction
-list. Filters for year, month, currency and categories apply across all views.
+Visualises a CSV export from My Expenses across five views:
+
+| View | Answers |
+|---|---|
+| Dashboard | How did this period go, and what changed most against the one before it |
+| Mittelfluss | Where the money goes - the split at a glance, then category by category |
+| Zeitverlauf | How it developed, over a chosen range, periodic or cumulative |
+| Vergleich | How years compare, per category |
+| Transaktionen | The rows themselves, sortable and searchable |
+
+The filter bar above the views carries only the controls that apply to the
+view you are on. Year, month, currency and category filters reach every view
+that uses them.
+
+The cashflow view descends through the category hierarchy the export carries:
+top category, subcategory, and deeper if the file has it. Both forms of export
+are read - one `Category` column holding `Wohnen > Miete`, or separate
+`Category` and `Subcategory` columns.
+
+Keyboard: digits switch view, `/` jumps to the transaction search, `Escape`
+closes the category dialog.
 
 Foreign-currency transactions are converted through the exchange-rate API
 configured in `insights/js/config.js`. The header shows whether that API is
@@ -113,11 +137,15 @@ npm test        # drives all four tools in headless Chromium
 npm run lint    # ESLint over modules, inline scripts and markup
 ```
 
-`npm test` starts a local server, opens each page and exercises it: upload,
-filtering, the timeline across every timeframe, the year comparison, the
-transaction list, currency modes, CSV rejection, the PayPay and PDF paths, the
-differ's matching and point reconciliation, and preference inheritance between
-pages.
+`npm test` runs two layers. The unit specs drive the pure modules in node - the
+three statement parsers on the text pdf.js extracts, aggregation, currency
+conversion, filters and CSV parsing. The browser specs then open each page and
+exercise it: upload by click and by drop, filtering, the cashflow drill-down,
+the timeline across every timeframe, the year comparison, sorting and search,
+currency modes, rejection paths, keyboard and focus behaviour, and preference
+inheritance between pages.
+
+About 160 checks in roughly 20 seconds.
 
 Two details worth knowing if a test ever fails oddly:
 
@@ -129,9 +157,8 @@ Two details worth knowing if a test ever fails oddly:
   in these pages is class-based. Without it every `hidden` element counts as
   visible and assertions pass for free.
 
-`npm run lint` covers `public_www/**/*.js`, the scripts embedded in the
-single-file tools, and the markup. `no-duplicate-id` is deliberate: much of the
-wiring reaches into the DOM by element id.
+`npm run lint` covers every source file plus the markup. `no-duplicate-id` is
+deliberate: much of the wiring reaches into the DOM by element id.
 
 `.npmrc` sets `omit=optional`. `pdfjs-dist` lists `canvas` as optional for
 server-side rendering, which nothing here does, and it pulls in a vulnerable
