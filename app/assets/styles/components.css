@@ -349,3 +349,82 @@ th[aria-sort] .tx-sort { color: var(--text-primary); }
     border-color: var(--accent);
     background: var(--accent-wash);
 }
+
+/* --- Forms -------------------------------------------------------------- */
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.field input,
+.field select {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.button {
+    padding: 0.6rem 1rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.button[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.button-quiet {
+    background: transparent;
+    color: var(--accent);
+}
+
+.button-danger {
+    background: transparent;
+    color: var(--delta-down);
+}
+
+.form-error {
+    margin: 0;
+    color: var(--delta-down);
+    font-size: 0.875rem;
+}
+
+.form-hint {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.secret-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    word-break: break-all;
+    background: var(--surface-sunken);
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--radius-control);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

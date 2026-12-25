@@ -22,6 +22,9 @@ const UNIT_SPECS = ['parsers', 'breakdown'];
 // one spec's account and uploads cannot leak into the next.
 const API_SPECS = ['auth', 'uploads'];
 
+// Pages of the application, driven in a browser against that same server.
+const APP_SPECS = ['account'];
+
 /**
  * Class-based visibility only behaves like production when the real utility CSS
  * is present, so it is generated from the pages themselves before the run.
@@ -105,6 +108,37 @@ for (const name of API_SPECS) {
     passed += reporter.results.passed;
     failed += reporter.results.failed;
 }
+
+const appBrowser = await launchBrowser();
+for (const name of APP_SPECS) {
+    const { default: spec } = await import(`./app/${name}.mjs`);
+    const reporter = createReporter(name);
+    console.log(`\napp/${name}`);
+
+    const server = await startAppServer();
+    const page = await appBrowser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    try {
+        await spec({ page, server, fixtures: join(TESTS_DIR, 'fixtures'), check: reporter.check });
+        reporter.check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
+    } catch (error) {
+        const shot = join(TESTS_DIR, `${name}-failure.png`);
+        await page.screenshot({ path: shot }).catch(() => {});
+        reporter.check(
+            `spec crashed: ${error.message.split('\n')[0]} (at ${page.url()}, shot: ${shot})`,
+            false,
+        );
+    } finally {
+        await page.close();
+        await server.stop();
+    }
+
+    passed += reporter.results.passed;
+    failed += reporter.results.failed;
+}
+await appBrowser.close();
 
 const tailwindCss = buildTailwindCss();
 const server = await startServer(SITE_DIR);
