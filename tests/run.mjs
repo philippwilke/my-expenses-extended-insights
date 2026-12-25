@@ -50,7 +50,8 @@ async function launchBrowser() {
         throw new Error(
             `Chromium for playwright ${version} is not installed.\n` +
             'Run:  npx playwright install chromium\n' +
-            'The playwright version is pinned exactly so the browser build stays reproducible.'
+            'The playwright version is pinned exactly so the browser build stays reproducible.',
+            { cause: error }
         );
     }
 }
