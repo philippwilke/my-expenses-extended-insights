@@ -1,0 +1,276 @@
+/* Components built on the tokens in tokens.css. Plain CSS so the markup stays
+   readable and the pieces behave the same on every page. */
+
+/* A component that sets its own `display` would otherwise outrank the `hidden`
+   attribute's user-agent rule and stay on screen. */
+[hidden] { display: none !important; }
+
+.card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    padding: 1.25rem 1.5rem;
+}
+
+.card-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 1rem;
+}
+
+.card-note {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+/* --- Stat tiles -------------------------------------------------------- */
+
+.stat-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.stat-value {
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+    font-weight: 650;
+    line-height: 1.1;
+    color: var(--text-primary);
+    /* Proportional figures: tabular-nums makes a large number look loose. */
+}
+
+.stat-delta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.stat-delta[data-direction="up"] { color: var(--delta-up); }
+.stat-delta[data-direction="down"] { color: var(--delta-down); }
+
+/* --- Flow strip: one whole split into its parts ------------------------- */
+
+.flow-strip {
+    display: flex;
+    gap: 2px;              /* surface gap, never a border around fills */
+    height: 2.5rem;
+    border-radius: var(--radius-control);
+    overflow: hidden;
+}
+
+.flow-segment {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-on-fill);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.flow-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-top: 0.875rem;
+}
+
+.flow-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.legend-swatch {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    flex: none;
+}
+
+/* --- Meter list: ranked bars, one row per part -------------------------- */
+
+.meter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.meter-row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 14rem) 1fr auto;
+    align-items: center;
+    gap: 0 1rem;
+    width: 100%;
+    padding: 0.5rem 0.5rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    color: var(--text-primary);
+}
+
+button.meter-row { cursor: pointer; }
+button.meter-row:hover { background: var(--surface-hover); }
+
+.meter-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.meter-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    min-width: 0;
+}
+
+.meter-name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meter-track {
+    display: block;          /* a span is inline, where height does nothing */
+    height: 0.625rem;
+    border-radius: 4px;           /* rounded data-end */
+    background: var(--surface-sunken);
+    overflow: hidden;
+    min-width: 3rem;
+}
+
+.meter-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    min-width: 2px;
+}
+
+.meter-figures {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.meter-share {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    min-width: 3.25rem;
+    text-align: right;
+}
+
+.meter-drill {
+    color: var(--text-secondary);
+    flex: none;
+}
+
+/* --- Breadcrumb --------------------------------------------------------- */
+
+.breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+.breadcrumb button {
+    border: 0;
+    background: transparent;
+    padding: 0.125rem 0.25rem;
+    border-radius: var(--radius-control);
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.breadcrumb button:hover { background: var(--accent-wash); }
+.breadcrumb button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.breadcrumb [aria-current="page"] { color: var(--text-primary); font-weight: 600; }
+
+/* --- Segmented control (view-local toggles) ----------------------------- */
+
+.segmented {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    background: var(--surface-sunken);
+    border-radius: var(--radius-control);
+}
+
+.segmented button {
+    border: 0;
+    background: transparent;
+    padding: 0.3rem 0.7rem;
+    border-radius: calc(var(--radius-control) - 1px);
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.segmented button[aria-pressed="true"] {
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* --- Data table (the table-view twin every chart needs) ----------------- */
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.data-table th,
+.data-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border-hairline);
+    text-align: left;
+}
+
+.data-table th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.data-table td.numeric,
+.data-table th.numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.empty-note {
+    padding: 2rem 0;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}

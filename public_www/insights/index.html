@@ -9,6 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
     <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -100,6 +101,7 @@
 
         <div class="flex flex-wrap gap-2 mb-6 bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200 dark:border-slate-700">
             <button class="view-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none transition-colors" data-view="dashboard" data-i18n-key="viewDashboard">Dashboard</button>
+            <button class="view-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none transition-colors" data-view="cashflow" data-i18n-key="viewCashflow">Mittelfluss</button>
             <button class="view-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none transition-colors" data-view="timeline" data-i18n-key="viewTimeline">Zeitverlauf</button>
             <button class="view-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none transition-colors" data-view="comparison" data-i18n-key="viewComparison">Vergleich</button>
             <button class="view-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none transition-colors" data-view="transactions" data-i18n-key="viewTransactions">Transaktionen</button>
@@ -111,14 +113,14 @@
 
         <div id="filter-row" class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 mb-6 flex flex-wrap gap-4 items-end">
 
-            <div class="filter-control" data-views="dashboard transactions">
+            <div class="filter-control" data-views="dashboard transactions cashflow">
                 <label for="year-select" class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n-key="yearLabel">Jahr</label>
                 <select id="year-select" class="block w-40 pl-3 pr-10 py-2 text-base border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
                     <option value="all" data-i18n-key="yearAll">Alle Jahre</option>
                 </select>
             </div>
 
-            <div class="filter-control" data-views="dashboard transactions">
+            <div class="filter-control" data-views="dashboard transactions cashflow">
                 <label for="month-select" class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n-key="monthLabel">Monat</label>
                 <select id="month-select" class="block w-40 pl-3 pr-10 py-2 text-base border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
                     <option value="all" data-i18n-key="monthAll">Alle Monate</option>
@@ -137,9 +139,9 @@
                 </select>
             </div>
 
-            <div id="currency-filter" class="filter-control" data-views="dashboard transactions comparison">
+            <div id="currency-filter" class="filter-control" data-views="dashboard transactions comparison cashflow">
                 <label for="currency-select" class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n-key="currencyLabel">Währung</label>
-                <select id="currency-select" class="block w-40 pl-3 pr-10 py-2 text-base border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md w-48">
+                <select id="currency-select" class="block w-56 pl-3 pr-10 py-2 text-base border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
                     <option value="EUR_CONVERTED" data-i18n-key="currencyEurConverted">EUR (umgerechnet)</option>
                     <option value="EUR_ONLY" data-i18n-key="currencyEurOnly">Nur EUR</option>
                     <option value="JPY_CONVERTED" data-i18n-key="currencyJpyConverted">JPY (umgerechnet)</option>
@@ -147,7 +149,7 @@
                 </select>
             </div>
 
-            <div class="filter-control" data-views="dashboard transactions">
+            <div class="filter-control" data-views="dashboard transactions cashflow">
                 <label class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n-key="filterCategories">Kategorien filtern</label>
                 <button id="open-category-modal-btn" class="px-4 py-2 text-sm font-medium border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-md hover:bg-slate-50 dark:hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" data-i18n-key="selectCategories">
                     Kategorien wählen
@@ -248,6 +250,60 @@
                     <p class="text-sm text-slate-500 dark:text-slate-400" data-i18n-key="noCategoryData">Keine detaillierten Kategoriedaten geladen.</p>
                 </div>
             </div>
+        </div>
+
+
+        <div id="cashflow-view" class="view-container space-y-6 hidden">
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="card stat-tile">
+                    <span class="stat-label" data-i18n-key="incomeTitle">Einnahmen</span>
+                    <span class="stat-value" id="cf-income">–</span>
+                    <span class="stat-delta" id="cf-income-delta"></span>
+                </div>
+                <div class="card stat-tile">
+                    <span class="stat-label" data-i18n-key="expenseTitle">Ausgaben</span>
+                    <span class="stat-value" id="cf-expense">–</span>
+                    <span class="stat-delta" id="cf-expense-delta"></span>
+                </div>
+                <div class="card stat-tile">
+                    <span class="stat-label" data-i18n-key="netTitle">Ersparnis</span>
+                    <span class="stat-value" id="cf-net">–</span>
+                    <span class="stat-delta" id="cf-net-delta"></span>
+                </div>
+                <div class="card stat-tile">
+                    <span class="stat-label" data-i18n-key="savingsRate">Sparquote</span>
+                    <span class="stat-value" id="cf-rate">–</span>
+                    <span class="card-note" id="cf-rate-note"></span>
+                </div>
+            </div>
+
+            <section class="card" aria-labelledby="cf-flow-title">
+                <h3 class="card-title" id="cf-flow-title" data-i18n-key="flowTitle">Wohin das Geld fließt</h3>
+                <div id="cf-flow"></div>
+            </section>
+
+            <section class="card" aria-labelledby="cf-breakdown-title">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h3 class="card-title !mb-0" id="cf-breakdown-title" data-i18n-key="breakdownTitle">Verteilung</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="segmented" role="group" aria-labelledby="cf-breakdown-title">
+                            <button type="button" id="cf-side-expense" data-side="expense" aria-pressed="true" data-i18n-key="expenseTitle">Ausgaben</button>
+                            <button type="button" id="cf-side-income" data-side="income" aria-pressed="false" data-i18n-key="incomeTitle">Einnahmen</button>
+                        </div>
+                        <div class="segmented" role="group" aria-label="Darstellung">
+                            <button type="button" id="cf-mode-bars" data-mode="bars" aria-pressed="true" data-i18n-key="viewAsBars">Balken</button>
+                            <button type="button" id="cf-mode-table" data-mode="table" aria-pressed="false" data-i18n-key="viewAsTable">Tabelle</button>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="breadcrumb mb-3" id="cf-breadcrumb" aria-label="Pfad"></nav>
+                <p class="card-note mb-3" id="cf-hint" data-i18n-key="drillHint">Auf eine Kategorie klicken, um tiefer zu gehen.</p>
+
+                <div id="cf-breakdown" class="meter-list"></div>
+                <div id="cf-table-wrap" hidden></div>
+            </section>
         </div>
 
         <div id="timeline-view" class="view-container space-y-6 hidden">

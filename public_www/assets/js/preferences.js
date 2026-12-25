@@ -43,7 +43,10 @@ export const Preferences = {
 /** The visible toggle icon is the theme you would switch *to*, not the active one. */
 export function applyTheme(theme) {
     const isDark = theme === 'dark';
+    // Tailwind's utilities key off the class, the design tokens off the
+    // attribute. Both are stamped so the two never disagree.
     document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.dataset.theme = theme;
     document.getElementById('theme-icon-light')?.classList.toggle('hidden', !isDark);
     document.getElementById('theme-icon-dark')?.classList.toggle('hidden', isDark);
     return theme;

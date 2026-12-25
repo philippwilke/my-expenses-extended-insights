@@ -76,7 +76,8 @@ export class UIManager {
 
         banner.classList.toggle('hidden', state.missingRates === 0);
         if (state.missingRates > 0) {
-            banner.textContent = I18nService.format('missingRatesWarning', { count: state.missingRates });
+            const key = state.missingRates === 1 ? 'missingRatesWarningOne' : 'missingRatesWarning';
+            banner.textContent = I18nService.format(key, { count: state.missingRates });
         }
     }
 

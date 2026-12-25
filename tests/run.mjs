@@ -12,7 +12,7 @@ import { createReporter } from './support/report.mjs';
 const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
 const SITE_DIR = resolve(TESTS_DIR, '../public_www');
 
-const SPECS = ['dashboard', 'insights', 'filters', 'statement-parser', 'differ', 'preferences'];
+const SPECS = ['dashboard', 'insights', 'cashflow', 'filters', 'statement-parser', 'differ', 'preferences'];
 
 /**
  * Class-based visibility only behaves like production when the real utility CSS
