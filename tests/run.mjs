@@ -37,6 +37,21 @@ function buildTailwindCss() {
     return css;
 }
 
+/** Playwright's own error points at a download command; this says which one and why. */
+async function launchBrowser() {
+    try {
+        return await chromium.launch();
+    } catch (error) {
+        if (!/Executable doesn't exist/.test(error.message)) throw error;
+        const { version } = JSON.parse(readFileSync(new URL('../node_modules/playwright/package.json', import.meta.url), 'utf8'));
+        throw new Error(
+            `Chromium for playwright ${version} is not installed.\n` +
+            'Run:  npx playwright install chromium\n' +
+            'The playwright version is pinned exactly so the browser build stays reproducible.'
+        );
+    }
+}
+
 const pagesToCheck = [
     `${SITE_DIR}/insights/index.html`,
     `${SITE_DIR}/statement-parser/index.html`
@@ -45,7 +60,7 @@ await assertPinnedVersions(pagesToCheck);
 
 const tailwindCss = buildTailwindCss();
 const server = await startServer(SITE_DIR);
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 
 let passed = 0;
 let failed = 0;

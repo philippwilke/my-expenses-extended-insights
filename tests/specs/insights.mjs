@@ -17,14 +17,14 @@ export default async function ({ page, base, fixtures, check }) {
     check('headline figures render', /\d/.test(income), income);
 
     const summaryRows = await page.locator('#dashboard-view table tbody tr').count();
-    check('summary table lists categories', summaryRows === 5, `${summaryRows} rows`);
+    check('summary table lists categories', summaryRows === 6, `${summaryRows} rows`);
     check('category cards render',
-        (await page.locator('#category-details-container > div').count()) === 5);
+        (await page.locator('#category-details-container > div').count()) === 6);
 
     await page.click('#open-category-modal-btn');
     const labels = await page.locator('#category-list-container label').allInnerTexts();
     check('dialog lists the real categories',
-        labels.map(l => l.trim()).join(',') === 'Einkommen,Freizeit,Lebensmittel,Transport,Wohnen',
+        labels.map(l => l.trim()).join(',') === 'Einkommen,Freizeit,Gesundheit,Lebensmittel,Transport,Wohnen',
         labels.join('|'));
 
     await page.click('#deselect-all-btn');
@@ -71,10 +71,10 @@ export default async function ({ page, base, fixtures, check }) {
 
     await page.click('.view-btn[data-view="transactions"]');
     check('transaction list shows every row',
-        (await page.locator('#transactions-table-body tr').count()) === 12);
+        (await page.locator('#transactions-table-body tr').count()) === 19);
     await page.fill('#transaction-search', 'miete');
     check('search narrows the list',
-        (await page.locator('#transactions-table-body tr').count()) === 2);
+        (await page.locator('#transactions-table-body tr').count()) === 3);
     await page.fill('#transaction-search', '');
 
     await page.selectOption('#currency-select', 'JPY_ONLY');
@@ -88,7 +88,7 @@ export default async function ({ page, base, fixtures, check }) {
     await page.selectOption('#currency-select', 'EUR_CONVERTED');
     await page.click('.view-btn[data-view="dashboard"]');
     check('the currency mode does not shrink the category filter',
-        categoriesInJpyMode === 5 &&
+        categoriesInJpyMode === 6 &&
         (await page.locator('#dashboard-view table tbody tr').count()) === summaryRows);
 
     await page.selectOption('#lang-switcher', 'ja');

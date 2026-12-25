@@ -7,9 +7,13 @@ const COLUMN_ALIASES = {
     date: ['date', 'datum'],
     amount: ['amount', 'betrag', 'summe'],
     currency: ['currency', 'währung', 'curr'],
-    category: ['category', 'kategorie'],
     description: ['description', 'verwendungszweck', 'payee']
 };
+
+// My Expenses exports the hierarchy either as one "Category" column holding
+// "Wohnen > Miete", or as separate level columns. Both are read.
+const CATEGORY_ALIASES = ['category', 'kategorie'];
+const SUBCATEGORY_PREFIXES = ['sub', 'unter'];
 
 export class TransactionParser {
     /**
@@ -46,7 +50,23 @@ export class TransactionParser {
         // also hit them and pick the wrong column.
         columns.income = headers.indexOf('income');
         columns.expense = headers.indexOf('expense');
+        columns.categoryLevels = this.#locateCategoryLevels(headers);
         return columns;
+    }
+
+    /**
+     * Indexes of the category columns, outermost level first. A "Subcategory"
+     * header also contains "category", so the levels are told apart by prefix
+     * rather than by taking the first match.
+     */
+    static #locateCategoryLevels(headers) {
+        const matches = headers
+            .map((header, index) => ({ header, index }))
+            .filter(({ header }) => CATEGORY_ALIASES.some(alias => header.includes(alias)));
+
+        const isSublevel = ({ header }) => SUBCATEGORY_PREFIXES.some(prefix => header.startsWith(prefix));
+        return [...matches.filter(m => !isSublevel(m)), ...matches.filter(isSublevel)]
+            .map(({ index }) => index);
     }
 
     static #hasRequiredColumns(columns) {
@@ -67,7 +87,7 @@ export class TransactionParser {
             amount,
             type,
             currency: this.#valueAt(values, columns.currency).toUpperCase() || DEFAULT_CURRENCY,
-            category: this.#parseCategory(this.#valueAt(values, columns.category)),
+            ...this.#parseCategoryPath(values, columns.categoryLevels),
             description: this.#valueAt(values, columns.description)
         };
     }
@@ -83,9 +103,19 @@ export class TransactionParser {
         return { amount: Math.abs(value), type: value >= 0 ? 'income' : 'expense' };
     }
 
-    static #parseCategory(raw) {
-        const main = raw.includes(CATEGORY_SEPARATOR) ? raw.split(CATEGORY_SEPARATOR)[0] : raw;
-        return main.trim() || UNCATEGORIZED;
+    /**
+     * @returns {{ category: string, subcategory: string, categoryPath: string[] }}
+     *          `category` is the top level, kept stable so existing filters and
+     *          colours do not shift when a file carries deeper levels.
+     */
+    static #parseCategoryPath(values, levelColumns) {
+        const path = levelColumns
+            .flatMap(index => this.#valueAt(values, index).split(CATEGORY_SEPARATOR))
+            .map(level => level.trim())
+            .filter(Boolean);
+
+        if (path.length === 0) return { category: UNCATEGORIZED, subcategory: '', categoryPath: [UNCATEGORIZED] };
+        return { category: path[0], subcategory: path[1] ?? '', categoryPath: path };
     }
 
     static #valueAt(values, index) {

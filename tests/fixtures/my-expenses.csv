@@ -1,13 +1,20 @@
 Date,Time,Payee/Payer,Income,Expense,Currency,Category,Subcategory,Description
-15.01.24,10:00,Employer,2500.00,,EUR,Einkommen,,Gehalt Januar
-17.01.24,12:30,Supermarkt,,85.40,EUR,Lebensmittel,,Wocheneinkauf
-20.01.24,09:15,Vermieter,,900.00,EUR,Wohnen,,Miete Januar
-05.02.24,11:00,Employer,2500.00,,EUR,Einkommen,,Gehalt Februar
-07.02.24,18:45,Restaurant,,42.10,EUR,Freizeit,,Abendessen
-12.02.24,08:00,Konbini,,1200,JPY,Lebensmittel,,Onigiri
-03.03.24,10:00,Employer,2600.00,,EUR,Einkommen,,Gehalt Maerz
-11.03.24,16:20,Bahn,,59.00,EUR,Transport,,Monatskarte
-15.01.25,10:00,Employer,2700.00,,EUR,Einkommen,,Gehalt Januar
-19.01.25,13:00,Supermarkt,,95.75,EUR,Lebensmittel,,Wocheneinkauf
-22.02.25,20:00,Kino,,24.00,EUR,Freizeit,,Filmabend
-28.03.25,09:00,Vermieter,,950.00,EUR,Wohnen,,Miete Maerz
+15.01.24,10:00,Employer,2500.00,,EUR,Einkommen,Gehalt,Gehalt Januar
+17.01.24,12:30,Supermarkt,,85.40,EUR,Lebensmittel,Wocheneinkauf,Wocheneinkauf
+20.01.24,09:15,Vermieter,,900.00,EUR,Wohnen,Miete,Miete Januar
+22.01.24,08:00,Stadtwerke,,78.50,EUR,Wohnen,Strom,Abschlag Januar
+05.02.24,11:00,Employer,2500.00,,EUR,Einkommen,Gehalt,Gehalt Februar
+07.02.24,18:45,Restaurant,,42.10,EUR,Freizeit,Essen gehen,Abendessen
+12.02.24,08:00,Konbini,,1200,JPY,Lebensmittel,Unterwegs,Onigiri
+18.02.24,14:00,Vermieter,,900.00,EUR,Wohnen,Miete,Miete Februar
+03.03.24,10:00,Employer,2600.00,,EUR,Einkommen,Gehalt,Gehalt Maerz
+09.03.24,19:00,Nebenjob,320.00,,EUR,Einkommen,Nebeneinkunft,Honorar
+11.03.24,16:20,Bahn,,59.00,EUR,Transport,Oeffentlich,Monatskarte
+14.03.24,11:30,Werkstatt,,240.00,EUR,Transport,Auto,Inspektion
+15.01.25,10:00,Employer,2700.00,,EUR,Einkommen,Gehalt,Gehalt Januar
+19.01.25,13:00,Supermarkt,,95.75,EUR,Lebensmittel,Wocheneinkauf,Wocheneinkauf
+24.01.25,20:00,Stadtwerke,,82.00,EUR,Wohnen,Strom,Abschlag Januar
+22.02.25,20:00,Kino,,24.00,EUR,Freizeit,Kino,Filmabend
+26.02.25,09:00,Apotheke,,31.20,EUR,Gesundheit,Medikamente,Rezept
+28.03.25,09:00,Vermieter,,950.00,EUR,Wohnen,Miete,Miete Maerz
+30.03.25,15:00,Fitnessstudio,,39.90,EUR,Gesundheit,Sport,Monatsbeitrag
