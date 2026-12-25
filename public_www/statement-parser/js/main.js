@@ -251,15 +251,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const dropZone = document.getElementById('upload-section');
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropZone.classList.add('bg-indigo-50', 'dark:bg-indigo-900/20', 'border-indigo-400');
+        dropZone.classList.add('is-dragging');
     });
     dropZone.addEventListener('dragleave', (e) => {
         e.preventDefault();
-        dropZone.classList.remove('bg-indigo-50', 'dark:bg-indigo-900/20', 'border-indigo-400');
+        dropZone.classList.remove('is-dragging');
     });
     dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropZone.classList.remove('bg-indigo-50', 'dark:bg-indigo-900/20', 'border-indigo-400');
+        dropZone.classList.remove('is-dragging');
         if (e.dataTransfer.files.length > 0) {
             fileInput.files = e.dataTransfer.files;
             handleFile(e.dataTransfer.files[0]);

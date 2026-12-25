@@ -210,14 +210,21 @@ export class UIManager {
         });
 
         if (filterBtn && categoryModal) {
-            filterBtn.addEventListener('click', () => categoryModal.classList.remove('hidden'));
-
-            closeBtn?.addEventListener('click', () => categoryModal.classList.add('hidden'));
+            filterBtn.addEventListener('click', () => this.openCategoryModal());
+            closeBtn?.addEventListener('click', () => this.closeCategoryModal());
 
             categoryModal.addEventListener('click', (e) => {
-                if (e.target === categoryModal) categoryModal.classList.add('hidden');
+                if (e.target === categoryModal) this.closeCategoryModal();
+            });
+
+            // A dialog has to be dismissable from the keyboard, and focus must
+            // not stay behind it.
+            categoryModal.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') this.closeCategoryModal();
             });
         }
+
+        document.addEventListener('keydown', (e) => this.handleShortcut(e));
 
         document.getElementById('select-all-btn')?.addEventListener('click', () => {
             AppStore.update({ filters: { categories: new Set(AppStore.state.categories) } });
@@ -226,6 +233,44 @@ export class UIManager {
         document.getElementById('deselect-all-btn')?.addEventListener('click', () => {
             AppStore.update({ filters: { categories: new Set() } });
         });
+    }
+
+    static openCategoryModal() {
+        const modal = document.getElementById('category-modal');
+        if (!modal) return;
+        this.returnFocusTo = document.activeElement;
+        modal.classList.remove('hidden');
+        modal.querySelector('.cat-filter-cb, button')?.focus();
+    }
+
+    static closeCategoryModal() {
+        const modal = document.getElementById('category-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        this.returnFocusTo?.focus();
+        this.returnFocusTo = null;
+    }
+
+    /** "/" jumps to the search, digits switch view - both only outside a field. */
+    static handleShortcut(event) {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        const tag = event.target.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (AppStore.state.transactions.length === 0) return;
+
+        if (event.key === '/') {
+            event.preventDefault();
+            AppStore.update({ ui: { currentView: 'transactions' } });
+            document.getElementById('transaction-search')?.focus();
+            return;
+        }
+
+        const views = [...document.querySelectorAll('.view-btn')].map(b => b.dataset.view);
+        const index = Number(event.key) - 1;
+        if (Number.isInteger(index) && index >= 0 && index < views.length) {
+            event.preventDefault();
+            AppStore.update({ ui: { currentView: views[index] } });
+        }
     }
 
     static setLoading(s) {

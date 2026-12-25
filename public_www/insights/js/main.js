@@ -28,8 +28,22 @@ class App {
     }
 
     static bindEvents() {
-        document.getElementById('csv-file-input')?.addEventListener('change', (e) => this.handleUpload(e));
+        const input = document.getElementById('csv-file-input');
+        input?.addEventListener('change', (e) => this.handleUpload(e));
         document.getElementById('reset-upload-btn')?.addEventListener('click', () => this.reset());
+
+        const dropzone = document.getElementById('csv-dropzone');
+        if (!dropzone || !input) return;
+
+        const setDragging = (dragging) => dropzone.classList.toggle('is-dragging', dragging);
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); setDragging(true); });
+        dropzone.addEventListener('dragleave', () => setDragging(false));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            setDragging(false);
+            const [file] = e.dataTransfer?.files ?? [];
+            if (file) this.handleUpload({ target: { files: [file], value: '' } });
+        });
     }
 
     static async handleUpload(event) {

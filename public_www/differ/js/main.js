@@ -71,7 +71,7 @@ function renderDiff() {
     const isBalanced = Math.abs(effectiveRealBalance - app) < BALANCE_TOLERANCE_YEN;
     deltaEl.className = isBalanced
         ? 'text-lg font-black text-green-500'
-        : 'text-lg font-black text-indigo-600 dark:text-indigo-400';
+        : 'text-lg font-black accent-text';
 }
 
 function renderSavings(savings) {

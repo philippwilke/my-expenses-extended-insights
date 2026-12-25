@@ -66,4 +66,32 @@ export default async function ({ page, base, fixtures, check }) {
     await page.click('.view-btn[data-view="comparison"]');
     check('the comparison keeps its selected years',
         (await page.locator('.year-checkbox:checked').count()) === 2);
+
+    // Keyboard: the dialog closes with Escape and gives focus back, digits
+    // switch view, "/" jumps to the search.
+    await page.click('.view-btn[data-view="dashboard"]');
+    await page.click('#open-category-modal-btn');
+    check('the dialog takes focus when it opens',
+        await page.evaluate(() => document.getElementById('category-modal').contains(document.activeElement)));
+    await page.keyboard.press('Escape');
+    check('Escape closes it and returns focus',
+        (await page.locator('#category-modal').isHidden()) &&
+        (await page.evaluate(() => document.activeElement.id)) === 'open-category-modal-btn');
+
+    await page.locator('body').click();
+    await page.keyboard.press('3');
+    check('a digit switches view',
+        (await page.locator('#timeline-view').isVisible()), await page.evaluate(() =>
+            [...document.querySelectorAll('.view-container')].find(v => !v.classList.contains('hidden'))?.id));
+
+    await page.keyboard.press('/');
+    check('slash jumps to the transaction search',
+        (await page.evaluate(() => document.activeElement.id)) === 'transaction-search');
+
+    // A shortcut must not fire while typing in a field.
+    await page.fill('#transaction-search', '3');
+    check('digits typed into a field stay in the field',
+        (await page.locator('#transactions-view').isVisible()) &&
+        (await page.locator('#transaction-search').inputValue()) === '3');
+    await page.fill('#transaction-search', '');
 }
