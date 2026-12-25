@@ -1,7 +1,7 @@
 import { AppStore } from '../store/AppStore.js';
 import { I18nService } from '../services/I18nService.js';
 import { escapeHtml } from '../../../assets/js/dom.js';
-import { colorAt } from './palette.js';
+import { invalidatePaletteCache, palette } from './palette.js';
 import { Preferences, applyTheme } from '../../../assets/js/preferences.js';
 
 export class UIManager {
@@ -91,7 +91,7 @@ export class UIManager {
             container.innerHTML = years.map((yr, idx) => `
                 <label class="flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-slate-300 dark:border-slate-600 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700">
                     <input type="checkbox" class="year-checkbox w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600" value="${yr}">
-                    <span class="w-3 h-3 rounded-full" style="background-color: ${colorAt(idx)}"></span>
+                    <span class="w-3 h-3 rounded-full" style="background-color: ${palette.series(idx)}"></span>
                     ${yr}
                 </label>
             `).join('');
@@ -108,6 +108,8 @@ export class UIManager {
 
     static updateTheme(theme) {
         applyTheme(theme);
+        // Chart colours are read from CSS, so they have to be re-read after a swap.
+        invalidatePaletteCache();
     }
 
     static updateViewVisibility(view) {

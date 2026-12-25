@@ -2,7 +2,7 @@ import { AppStore } from '../store/AppStore.js';
 import { I18nService } from './I18nService.js';
 import { CurrencyService } from './CurrencyService.js';
 import { escapeHtml } from '../../../assets/js/dom.js';
-import { CHART_COLORS, colorAt } from '../ui/palette.js';
+import { palette } from '../ui/palette.js';
 
 const TOP_CATEGORY_COUNT = 10;
 const MIN_YEARS_FOR_DEVIATION = 2;
@@ -82,7 +82,7 @@ export class CompareManager {
                 datasets: years.map((year, i) => ({
                     label: year,
                     data: categories.map(cat => data[cat]?.[year] ?? 0),
-                    backgroundColor: colorAt(i)
+                    backgroundColor: palette.series(i)
                 }))
             },
             options: this.getOptions(state)
@@ -131,7 +131,7 @@ export class CompareManager {
                 type: 'doughnut',
                 data: {
                     labels: Object.keys(yearData),
-                    datasets: [{ data: Object.values(yearData), backgroundColor: CHART_COLORS }]
+                    datasets: [{ data: Object.values(yearData), backgroundColor: Object.keys(yearData).map((_, i, all) => palette.ranked(i, all.length)) }]
                 },
                 options: {
                     responsive: true,

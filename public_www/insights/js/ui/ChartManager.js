@@ -1,7 +1,7 @@
 import { AppStore } from '../store/AppStore.js';
 import { I18nService } from '../services/I18nService.js';
 import { CurrencyService } from '../services/CurrencyService.js';
-import { ACCENT_COLOR, CHART_COLORS, colorAt } from './palette.js';
+import { palette } from './palette.js';
 
 const WEEKS_IN_SHORT_TIMEFRAME = 5;
 
@@ -46,7 +46,7 @@ export class ChartManager {
         const activeCategories = state.categories.filter(cat => state.filters.categories.has(cat));
 
         const datasets = activeCategories.map(cat => {
-            const color = colorAt(state.categories.indexOf(cat));
+            const color = palette.series(state.categories.indexOf(cat));
             let running = 0;
 
             const values = periods.map(period => {
@@ -99,8 +99,8 @@ export class ChartManager {
                 datasets: [{
                     label: I18nService.get(mode === 'cumulative' ? 'cumulative' : 'netResult'),
                     data: values,
-                    borderColor: ACCENT_COLOR,
-                    backgroundColor: `${ACCENT_COLOR}22`,
+                    borderColor: palette.accent(),
+                    backgroundColor: `${palette.accent()}22`,
                     fill: true,
                     tension: 0.1,
                     pointRadius: 2
@@ -297,7 +297,7 @@ export class ChartManager {
             type: 'doughnut',
             data: {
                 labels: Object.keys(cats),
-                datasets: [{ data: Object.values(cats), backgroundColor: CHART_COLORS, borderWidth: 1 }]
+                datasets: [{ data: Object.values(cats), backgroundColor: Object.keys(cats).map((_, i, all) => palette.ranked(i, all.length)), borderWidth: 1 }]
             },
             options: {
                 responsive: true,
