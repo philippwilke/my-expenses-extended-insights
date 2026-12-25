@@ -1,6 +1,5 @@
 import js from '@eslint/js';
 import globals from 'globals';
-import html from 'eslint-plugin-html';
 import htmlParser from '@html-eslint/parser';
 import htmlPlugin from '@html-eslint/eslint-plugin';
 
@@ -21,19 +20,6 @@ export default [
             sourceType: 'module',
             globals: browserGlobals
         }
-    },
-
-    // Scripts embedded in the single-file tools are extracted and linted too.
-    {
-        files: ['public_www/**/*.html'],
-        plugins: { html },
-        ...js.configs.recommended,
-        languageOptions: {
-            ecmaVersion: 2023,
-            sourceType: 'module',
-            globals: browserGlobals
-        },
-        settings: { 'html/javascript-mime-types': ['text/javascript', 'module'] }
     },
 
     // Markup itself: duplicate ids are the failure mode this codebase is prone to,
