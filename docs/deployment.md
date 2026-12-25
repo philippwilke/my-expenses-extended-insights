@@ -1,0 +1,71 @@
+# Deployment on netcup
+
+The app runs as a Node app on netcup webhosting (Plesk, Node.js under Passenger).
+**Publishing a GitHub release delivers it**, built and delivered by the components
+`release/package` and `deploy/netcup-stages` of `philippwilke/utils`, whose READMEs explain
+every step. This project only configures them:
+
+| File                                 | What it says                                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------------- |
+| `.github/workflows/package.yml`      | How a release is built, started and attached                                            |
+| `.github/workflows/deploy.yml`       | When a release is delivered; thin, takes the delivery from a branch                     |
+| `.github/actions/deliver/action.yml` | Where each stage lives: marker, address, SSH settings                                   |
+| `deploy/dev.env`, `production.env`   | The application's settings per stage, written to the server as `.env.json`              |
+| `deploy/app.js`, `deploy/*.htaccess` | Startup file; `.htaccess` for the package root (safety net) and `public/_nuxt/` (cache) |
+| `deploy/node-majors.json`            | The Node versions every package is started under before it is attached                  |
+| `scripts/package-release.mjs`        | Assembles the package from the Node server build (`.output`)                            |
+| `scripts/smoke-release.mjs`          | Starts the package like Passenger does and checks `/api/health` and the page            |
+
+## How a release travels
+
+1. **Publish a GitHub release** with a tag `vMAJOR.MINOR.PATCH`. Tick **"Set as a
+   pre-release"** for the dev stage; a full release goes to production.
+2. **Package** waits for CI to have passed on that commit, builds the Node server with the
+   version (`APP_VERSION`), assembles `release/app`, starts it under Node 22 and 24 and
+   attaches it to the release as `my-expenses-insights-<version>-linux-x64.tar.gz`.
+3. **Deploy** sends that package over SSH, adds the stage's `.env.json`, switches the
+   application directory over and restarts the app. It keeps the release only once
+   `<URL>/api/health` reports its version; otherwise the server switches back to the previous
+   release and the run fails.
+
+## The package
+
+```
+app/                     ← application root (Passenger), replaced by every delivery
+├── app.js               ← startup file: reads .env.json, starts server/index.mjs
+├── package.json         ← { "type": "module" } for the startup file
+├── .htaccess            ← refuses .env.json and server/ should app/ ever be web-served
+├── .env.json            ← the stage's settings, written by the delivery, mode 600
+├── .node-version        ← the Node major the panel is set to, from .nvmrc
+├── nitro.json
+├── public/              ← document root: built assets; _nuxt/.htaccess caches hashed files
+└── server/              ← the Nitro server, its node_modules included
+data/                    ← NUXT_DATA_DIR=../data: auth.json and uploads/
+```
+
+Nothing is installed on the server (its shell has no Node): the build carries its own
+dependencies. The data directory lies next to the application directory, so no delivery
+touches it, and switching back restores code, not data.
+
+## Settings per stage
+
+Both stages need these, as repository secrets and variables:
+
+| Name                             | Kind     | What it is                                             |
+| -------------------------------- | -------- | ------------------------------------------------------ |
+| `DEV_URL` / `PRODUCTION_URL`     | variable | The stage's public origin, e.g. `https://example.org`  |
+| `…_NUXT_SESSION_PASSWORD`        | secret   | At least 32 random characters; seals the session cookie |
+| `…_NUXT_SETUP_TOKEN`             | secret   | Opens the one-time account setup; drop it afterwards    |
+| `…_DEPLOYMENT_SSH_HOST` and co.  | mixed    | Where to deliver, see `.github/actions/deliver`         |
+
+**Passkeys are bound to the origin.** `NUXT_WEBAUTHN_ORIGIN` follows `DEV_URL` /
+`PRODUCTION_URL`; changing a stage's address invalidates the passkeys registered there, and
+the password with its TOTP code remains the way back in.
+
+## Setting the account up, once
+
+1. Deliver a release with `NUXT_SETUP_TOKEN` set for that stage.
+2. Open the app, enter the token and a password of at least 12 characters.
+3. Scan the code that appears with an authenticator and confirm it. The account only becomes
+   usable at that point.
+4. Register a passkey from inside the app, then drop `NUXT_SETUP_TOKEN` with a later release.

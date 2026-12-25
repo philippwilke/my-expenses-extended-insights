@@ -1,0 +1,50 @@
+name: Package
+
+# Publishing a GitHub release with a tag vMAJOR.MINOR.PATCH builds its package once: after CI
+# has passed on the tagged commit, the Node server build is assembled, started under every Node
+# version in deploy/node-majors.json, and attached to the release. Deploy delivers it
+# (docs/deployment.md). The whole flow is philippwilke/utils' release/package.
+
+on:
+  release:
+    types: [published]
+
+# Deploy reads the stage from this name: a pre-release ends in ", pre-release".
+run-name: >-
+  Package ${{ github.event.release.tag_name }}${{ github.event.release.prerelease && ', pre-release' || '' }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: build, start, attach
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: philippwilke/utils/actions/release/package@8c314561aaad61ff2897464e820b0593826a00e4 # v0.12.0
+        with:
+          tag: ${{ github.event.release.tag_name }}
+          asset: my-expenses-insights-{version}-linux-x64.tar.gz
+          version-command: >-
+            [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] && echo "${TAG#v}" ||
+            { echo "The tag '$TAG' is not of the form vMAJOR.MINOR.PATCH." >&2; exit 1; }
+          build-command: npm ci && APP_VERSION="$VERSION" npm run build && node scripts/package-release.mjs
+          package-directory: release/app
+          start-command: '"$NODE" scripts/smoke-release.mjs "$PACKAGE_DIR" "$VERSION"'
+          node-majors-file: deploy/node-majors.json
