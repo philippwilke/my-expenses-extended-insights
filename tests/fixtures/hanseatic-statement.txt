@@ -1,0 +1,10 @@
+Hanseatic Bank
+Kreditkartenabrechnung
+IBAN: DE12345678901234567890
+Abrechnungszeitraum: 01.03.2024 - 31.03.2024
+Umsätze
+Alter Saldo -120,45
+02.03.2024 03.03.2024 Kartenumsatz Buchhandlung Beispiel 34,90
+08.03.2024 09.03.2024 Kartenumsatz Hotel Tokyo 18.500,00 JPY Umrechnungskurs: 161,2345 114,75
+21.03.2024 22.03.2024 Gutschrift Rueckerstattung Haendler 12,30
+Neuer Saldo -257,80

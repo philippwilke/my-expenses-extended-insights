@@ -12,7 +12,10 @@ import { createReporter } from './support/report.mjs';
 const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
 const SITE_DIR = resolve(TESTS_DIR, '../public_www');
 
-const SPECS = ['dashboard', 'insights', 'cashflow', 'filters', 'statement-parser', 'differ', 'preferences'];
+const BROWSER_SPECS = ['dashboard', 'insights', 'cashflow', 'filters', 'statement-parser', 'differ', 'preferences'];
+
+// Pure modules are checked in node: no browser, no server, milliseconds.
+const UNIT_SPECS = ['parsers', 'breakdown'];
 
 /**
  * Class-based visibility only behaves like production when the real utility CSS
@@ -58,14 +61,27 @@ const pagesToCheck = [
 ];
 await assertPinnedVersions(pagesToCheck);
 
+let passed = 0;
+let failed = 0;
+
+for (const name of UNIT_SPECS) {
+    const { default: spec } = await import(`./unit/${name}.mjs`);
+    const reporter = createReporter(name);
+    console.log(`\n${name}`);
+    try {
+        await spec({ fixtures: join(TESTS_DIR, 'fixtures'), check: reporter.check });
+    } catch (error) {
+        reporter.check(`spec crashed: ${error.message.split('\n')[0]}`, false);
+    }
+    passed += reporter.results.passed;
+    failed += reporter.results.failed;
+}
+
 const tailwindCss = buildTailwindCss();
 const server = await startServer(SITE_DIR);
 const browser = await launchBrowser();
 
-let passed = 0;
-let failed = 0;
-
-for (const name of SPECS) {
+for (const name of BROWSER_SPECS) {
     const { default: spec } = await import(`./specs/${name}.mjs`);
     const reporter = createReporter(name);
     const page = await browser.newPage();

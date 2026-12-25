@@ -67,6 +67,59 @@ export default async function ({ page, base, fixtures, check }) {
     check('the comparison keeps its selected years',
         (await page.locator('.year-checkbox:checked').count()) === 2);
 
+    // Currency: all four modes reach the figures.
+    await page.click('.view-btn[data-view="dashboard"]');
+    const headline = () => page.locator('#dash-kpis .stat-value').first().innerText();
+    const perMode = {};
+    for (const mode of ['EUR_CONVERTED', 'EUR_ONLY', 'JPY_CONVERTED', 'JPY_ONLY']) {
+        await page.selectOption('#currency-select', mode);
+        perMode[mode] = (await headline()).trim();
+    }
+    check('every currency mode produces its own figure',
+        perMode.EUR_CONVERTED.includes('€') && perMode.JPY_CONVERTED.includes('¥') &&
+        perMode.EUR_ONLY !== perMode.JPY_ONLY,
+        Object.entries(perMode).map(([k, v]) => `${k}=${v}`).join('  '));
+    await page.selectOption('#currency-select', 'EUR_CONVERTED');
+
+    // Individual category checkboxes, not just select-all/none.
+    await page.click('#open-category-modal-btn');
+    const before = await page.locator('#dash-summary tbody tr').count();
+    await page.locator('.cat-filter-cb').first().uncheck();
+    const after = await page.locator('#dash-summary tbody tr').count();
+    check('unchecking a single category removes exactly that one',
+        after === before - 1, `${before} -> ${after}`);
+    await page.locator('.cat-filter-cb').first().check();
+    await page.click('#close-category-modal-btn');
+
+    // Comparison: the data-type control changes what is plotted.
+    await page.click('.view-btn[data-view="comparison"]');
+    const sum = () => page.evaluate(() =>
+        Chart.getChart(document.getElementById('comparison-chart'))
+            .data.datasets.flatMap(d => d.data).reduce((a, b) => a + Math.abs(b), 0));
+    await page.selectOption('#comparison-data-type-select', 'income');
+    const incomeOnly = await sum();
+    await page.selectOption('#comparison-data-type-select', 'net');
+    const net = await sum();
+    check('the comparison data type changes the plot',
+        incomeOnly !== net && incomeOnly > 0, `income=${incomeOnly.toFixed(2)} net=${net.toFixed(2)}`);
+
+    // The API indicator reports a state rather than staying blank.
+    check('the exchange-rate API status is shown',
+        ['apiOnline', 'apiOffline'].includes(
+            await page.locator('#api-status-indicator').getAttribute('data-i18n-key')),
+        await page.locator('#api-status-indicator').innerText());
+
+    // Theme toggle inside the tool, and charts re-read their colours.
+    const beforeTheme = await page.evaluate(() => document.documentElement.dataset.theme);
+    await page.click('#theme-toggle');
+    const afterTheme = await page.evaluate(() => document.documentElement.dataset.theme);
+    check('the theme toggles and the tokens follow',
+        beforeTheme !== afterTheme &&
+        (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--surface-card').trim()))
+            === (afterTheme === 'dark' ? '#1e293b' : '#ffffff'),
+        `${beforeTheme} -> ${afterTheme}`);
+    await page.click('#theme-toggle');
+
     // Keyboard: the dialog closes with Escape and gives focus back, digits
     // switch view, "/" jumps to the search.
     await page.click('.view-btn[data-view="dashboard"]');

@@ -47,4 +47,26 @@ export default async function ({ page, base, fixtures, check }) {
     check('the theme toggles and is persisted',
         before !== after &&
         (await page.evaluate(() => localStorage.getItem('theme'))) === (after ? 'dark' : 'light'));
+
+    // A second statement that overlaps the first must not double-count TX001.
+    await page.setInputFiles('#statement-files', [
+        join(fixtures, 'paypay-statement.csv'),
+        join(fixtures, 'paypay-statement-2.csv')
+    ]);
+    await page.click('#run-btn');
+    await page.waitForTimeout(200);
+    const withSecond = await page.locator('.diff-row').count();
+    check('overlapping statements are deduplicated, new rows still appear',
+        withSecond === 6, `${withSecond} rows`);
+
+    // The jump buttons scroll to the next unresolved row of that kind.
+    await page.locator('[data-scroll-to=".status-missing"]').click();
+    await page.waitForTimeout(300);
+    check('a jump button reaches an unresolved row of its kind',
+        await page.locator('.status-missing').first().isVisible());
+
+    const resolvedBefore = await page.locator('.diff-row.resolved').count();
+    await page.locator('.status-missing').first().click();
+    check('clicking marks it resolved',
+        (await page.locator('.diff-row.resolved').count()) === resolvedBefore + 1);
 }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const TIMEFRAMES = ['1m', '6m', '1y', '2y', '3y', '5y', '10y', 'max'];
@@ -158,6 +159,20 @@ export default async function ({ page, base, fixtures, check }) {
         /Spalten/.test(await page.locator('#upload-error').innerText()));
     check('the input is cleared so the same corrected file re-triggers',
         (await page.locator('#csv-file-input').inputValue()) === '');
+
+    // Drag and drop must work here as it does in the statement parser.
+    const csv = readFileSync(join(fixtures, 'my-expenses.csv'), 'utf8');
+    await page.evaluate(async (content) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([content], 'my-expenses.csv', { type: 'text/csv' }));
+        const zone = document.getElementById('csv-dropzone');
+        zone.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+        zone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    }, csv);
+    await page.waitForSelector('#dashboard-section:not(.hidden)', { timeout: 10000 });
+    check('a dropped CSV loads like a selected one',
+        (await page.locator('#dash-summary tbody tr').count()) === 6);
+    await page.click('#reset-upload-btn');
 
     // The palette has eight slots and never cycles, so a file with more
     // categories than that must fold the tail into one named series.

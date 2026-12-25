@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export default async function ({ page, base, fixtures, check }) {
@@ -48,6 +49,19 @@ export default async function ({ page, base, fixtures, check }) {
     await page.click('#reset-button');
     check('reset returns to the upload screen',
         await page.locator('#upload-section').isVisible());
+
+    // Drag and drop is the advertised way in; it has to do what the button does.
+    const csv = readFileSync(join(fixtures, 'paypay-statement.csv'), 'utf8');
+    await page.evaluate(async (content) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([content], 'paypay-statement.csv', { type: 'text/csv' }));
+        const zone = document.getElementById('upload-section');
+        zone.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+        zone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    }, csv);
+    await page.waitForSelector('#result-section:not(.hidden)', { timeout: 10000 });
+    check('a dropped file is parsed like a selected one',
+        (await page.locator('.transaction-item').count()) === 5);
 
     return ['Error processing file'];
 }
