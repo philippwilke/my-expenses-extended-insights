@@ -87,20 +87,20 @@ const formatSize = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} 
           </tr>
         </thead>
         <tbody>
-          <tr v-for="upload in uploads" :key="upload.id">
+          <tr v-for="file in uploads" :key="file.id">
             <td>
-              {{ upload.label }}
-              <div class="row-sub">{{ upload.originalName }}</div>
+              {{ file.label }}
+              <div class="row-sub">{{ file.originalName }}</div>
             </td>
-            <td>{{ UPLOAD_SOURCE_LABELS[upload.source] }}</td>
-            <td class="numeric">{{ upload.rows }}</td>
+            <td>{{ UPLOAD_SOURCE_LABELS[file.source] }}</td>
+            <td class="numeric">{{ file.rows }}</td>
             <td>
-              <template v-if="upload.from">{{ formatDate(upload.from) }} – {{ formatDate(upload.to!) }}</template>
+              <template v-if="file.from">{{ formatDate(file.from) }} – {{ formatDate(file.to!) }}</template>
               <template v-else>–</template>
             </td>
-            <td class="numeric">{{ formatSize(upload.bytes) }}</td>
+            <td class="numeric">{{ formatSize(file.bytes) }}</td>
             <td class="numeric">
-              <button type="button" class="button button-danger" @click="remove(upload)">
+              <button type="button" class="button button-danger" @click="remove(file)">
                 Löschen
               </button>
             </td>

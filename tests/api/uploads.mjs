@@ -80,8 +80,13 @@ export default async function ({ server, client, fixtures, check }) {
     // yields no file either way.
     const walkedUp = await call('/api/uploads/..')
     check('walking up out of the directory yields no file',
-        walkedUp.status >= 400 && typeof walkedUp.data?.content !== 'string',
+        walkedUp.status === 404 &&
+        typeof walkedUp.data?.content !== 'string' &&
+        !String(walkedUp.data ?? '').includes('Payee/Payer'),
         `HTTP ${walkedUp.status}`)
+
+    check('an unknown API path answers 404 rather than the page',
+        (await call('/api/gibtsnicht')).status === 404)
 
     check('deleting removes the file',
         (await call(`/api/uploads/${stored.data.id}`, { method: 'DELETE' })).status === 200 &&
