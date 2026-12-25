@@ -1,0 +1,81 @@
+import { execFileSync, spawn } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const ROOT = new URL('../../', import.meta.url).pathname
+const READY_TIMEOUT_MS = 30_000
+
+/**
+ * Builds the Nitro server once and starts it against a throwaway data directory, so the API
+ * specs run against what a delivery would actually ship rather than a mock.
+ */
+export async function startAppServer({ setupToken = 'test-setup-token' } = {}) {
+    execFileSync('npx', ['nuxt', 'build'], { cwd: ROOT, stdio: 'pipe' })
+
+    const dataDir = mkdtempSync(join(tmpdir(), 'mxi-data-'))
+    const port = 3200 + Math.floor(Math.random() * 300)
+
+    const child = spawn('node', ['.output/server/index.mjs'], {
+        cwd: ROOT,
+        stdio: 'pipe',
+        env: {
+            ...process.env,
+            PORT: String(port),
+            NUXT_DATA_DIR: dataDir,
+            NUXT_SESSION_PASSWORD: randomBytes(32).toString('base64url'),
+            NUXT_SESSION_COOKIE_SECURE: 'false',
+            NUXT_SETUP_TOKEN: setupToken,
+        },
+    })
+
+    const base = `http://127.0.0.1:${port}`
+    const deadline = Date.now() + READY_TIMEOUT_MS
+    for (;;) {
+        try {
+            if ((await fetch(`${base}/api/health`)).ok) break
+        } catch {
+            if (Date.now() > deadline) throw new Error('The app server did not start in time')
+            await new Promise((resolve) => setTimeout(resolve, 200))
+        }
+    }
+
+    return {
+        base,
+        dataDir,
+        setupToken,
+        async stop() {
+            child.kill()
+            rmSync(dataDir, { recursive: true, force: true })
+        },
+    }
+}
+
+/** A tiny client that carries the session cookie the way a browser would. */
+export function createClient(base) {
+    let cookie = ''
+
+    return async function call(path, { method = 'GET', body, form } = {}) {
+        const headers = cookie ? { cookie } : {}
+        if (body !== undefined) headers['content-type'] = 'application/json'
+
+        const response = await fetch(`${base}${path}`, {
+            method,
+            headers,
+            body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+        })
+
+        const setCookie = response.headers.get('set-cookie')
+        if (setCookie) cookie = setCookie.split(';')[0]
+
+        const text = await response.text()
+        let data
+        try {
+            data = text ? JSON.parse(text) : undefined
+        } catch {
+            data = text
+        }
+        return { status: response.status, data }
+    }
+}

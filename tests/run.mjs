@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
 import { startServer } from './support/server.mjs';
+import { createClient, startAppServer } from './support/app-server.mjs';
 import { assertPinnedVersions, stubCdns } from './support/cdn.mjs';
 import { createReporter } from './support/report.mjs';
 
@@ -16,6 +17,10 @@ const BROWSER_SPECS = ['dashboard', 'insights', 'cashflow', 'filters', 'statemen
 
 // Pure modules are checked in node: no browser, no server, milliseconds.
 const UNIT_SPECS = ['parsers', 'breakdown'];
+
+// Server routes are checked against the built Nitro server, each on its own instance so
+// one spec's account and uploads cannot leak into the next.
+const API_SPECS = ['auth', 'uploads'];
 
 /**
  * Class-based visibility only behaves like production when the real utility CSS
@@ -74,6 +79,29 @@ for (const name of UNIT_SPECS) {
     } catch (error) {
         reporter.check(`spec crashed: ${error.message.split('\n')[0]}`, false);
     }
+    passed += reporter.results.passed;
+    failed += reporter.results.failed;
+}
+
+for (const name of API_SPECS) {
+    const { default: spec } = await import(`./api/${name}.mjs`);
+    const reporter = createReporter(name);
+    console.log(`\napi/${name}`);
+
+    const server = await startAppServer();
+    try {
+        await spec({
+            server,
+            client: createClient(server.base),
+            fixtures: join(TESTS_DIR, 'fixtures'),
+            check: reporter.check,
+        });
+    } catch (error) {
+        reporter.check(`spec crashed: ${error.message.split('\n')[0]}`, false);
+    } finally {
+        await server.stop();
+    }
+
     passed += reporter.results.passed;
     failed += reporter.results.failed;
 }
