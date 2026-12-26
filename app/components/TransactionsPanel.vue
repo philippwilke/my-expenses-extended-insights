@@ -138,7 +138,14 @@ const sortState = (column: Column) =>
               :class="(row as { type?: string }).type === 'income' ? 'amount-income' : 'amount-expense'"
             >
               {{ (row as { type?: string }).type === 'income' ? '+' : '−' }}{{ money(row.displayAmount ?? 0) }}
-              <abbr v-if="row.rateMissing" class="rate-missing" :title="t('rateMissingRow')">!</abbr>
+              <abbr
+                v-if="row.rateApproximate"
+                class="rate-approximate"
+                :title="format('rateApproximateRow', {
+                  rateDate: asDate(row.rateDate ?? row.date),
+                  days: row.rateDistanceDays ?? 0,
+                })"
+              >≈</abbr>
             </td>
             <td class="numeric row-sub">{{ asBooked(row) }}</td>
           </tr>

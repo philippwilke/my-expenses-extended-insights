@@ -322,7 +322,7 @@ th[aria-sort] .tx-sort { color: var(--text-primary); }
 .amount-expense { color: var(--text-primary); font-weight: 600; }
 .row-sub { color: var(--text-secondary); font-size: 0.8125rem; }
 
-.rate-missing {
+.rate-approximate {
     display: inline-flex;
     align-items: center;
     justify-content: center;

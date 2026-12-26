@@ -5,7 +5,7 @@ import type { CurrencyMode, ViewName } from '~/composables/useInsights'
 const {
   transactions, sourceLabel, loading, error, view, currency, year, month, years,
   categories, selectedCategories, filtered, inCategories, previousPeriod,
-  hasComparablePeriod, missingRates, load, clear,
+  hasComparablePeriod, approximated, excludedCurrencies, load, clear,
   timeframe, timelineMode, comparisonYears, comparisonShape, comparisonMeasure,
 } = useInsights()
 
@@ -28,7 +28,7 @@ const TIMEFRAMES = ['1m', '6m', '1y', '2y', '3y', '5y', '10y', 'max']
  */
 const SHOWS = {
   period: ['dashboard', 'transactions', 'cashflow'],
-  currency: ['dashboard', 'transactions', 'cashflow', 'comparison'],
+  currency: ['dashboard', 'transactions', 'cashflow', 'timeline', 'comparison'],
   categories: ['dashboard', 'transactions', 'cashflow', 'timeline', 'comparison'],
   timeline: ['timeline'],
   comparison: ['comparison'],
@@ -143,9 +143,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </button>
       </div>
 
-      <p v-if="missingRates > 0" id="missing-rates-warning" class="card warning-note">
-        {{ format('missingRatesWarning', { count: missingRates }) }}
-      </p>
+      <CurrencyNotices :approximated="approximated" :excluded="excludedCurrencies" />
 
       <div id="filter-row" class="card filters" :data-view="view">
         <template v-if="shows('period')">
@@ -392,10 +390,5 @@ type="checkbox" :checked="selectedCategories.has(category)"
 
 .category-list label:hover {
   background: var(--surface-hover);
-}
-
-.warning-note {
-  border-left: 4px solid var(--status-warning);
-  margin-bottom: 1.5rem;
 }
 </style>

@@ -19,6 +19,15 @@ const TILES = [
 const totals = computed(() => BreakdownService.totals(props.transactions) as Record<string, number>)
 const before = computed(() => BreakdownService.totals(props.previous) as Record<string, number>)
 
+/**
+ * Whether a tile's own measure rests on an approximated conversion, so the marker sits on the
+ * figure it qualifies instead of on all of them. The list behind it is in the notice above.
+ */
+function approximate(key: string) {
+  return props.transactions.some((row) => row.rateApproximate
+    && (key === 'net' || (row as { type?: string }).type === (key === 'income' ? 'income' : 'expense')))
+}
+
 const savingsRate = computed(() =>
   totals.value.income! > 0 ? totals.value.net! / totals.value.income! : null)
 
@@ -39,7 +48,14 @@ function delta(key: string, moreIsGood: boolean) {
   <div class="kpi-row">
     <div v-for="tile in TILES" :key="tile.key" class="card stat-tile">
       <span class="stat-label">{{ t(tile.label) }}</span>
-      <span class="stat-value">{{ money(totals[tile.key]!) }}</span>
+      <span class="stat-value">
+        {{ money(totals[tile.key]!) }}
+        <abbr
+          v-if="approximate(tile.key)"
+          class="rate-approximate"
+          :title="t('rateApproximateSum')"
+        >≈</abbr>
+      </span>
       <span class="stat-delta" :data-direction="delta(tile.key, tile.moreIsGood)?.direction">
         {{ delta(tile.key, tile.moreIsGood)?.text }}
       </span>
@@ -47,7 +63,14 @@ function delta(key: string, moreIsGood: boolean) {
 
     <div class="card stat-tile">
       <span class="stat-label">{{ t('savingsRate') }}</span>
-      <span class="stat-value">{{ savingsRate === null ? '–' : percent(savingsRate) }}</span>
+      <span class="stat-value">
+        {{ savingsRate === null ? '–' : percent(savingsRate) }}
+        <abbr
+          v-if="savingsRate !== null && approximate('net')"
+          class="rate-approximate"
+          :title="t('rateApproximateSum')"
+        >≈</abbr>
+      </span>
       <span class="card-note">
         {{ savingsRate === null ? '' : format('savingsRateNote', { net: money(totals.net!) }) }}
       </span>
