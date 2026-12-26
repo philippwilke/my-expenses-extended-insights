@@ -42,17 +42,28 @@ export async function startAppServer({ setupToken = 'test-setup-token', dataDir:
 
     const port = await new Promise((resolve, reject) => {
         let output = ''
-        const timer = setTimeout(
-            () => reject(new Error('The app server did not report a port in time')),
-            READY_TIMEOUT_MS)
 
-        child.stdout.on('data', (chunk) => {
+        // The host is whatever the server bound to - 0.0.0.0 here, "[::]" on a machine that
+        // prefers IPv6 - so the port is read as the last number of the address, not by
+        // assuming the host holds no colons of its own.
+        const readPort = () => output.match(/Listening on https?:\/\/\S*:(\d+)/)?.[1]
+
+        const timer = setTimeout(() => reject(new Error(
+            `The app server did not report a port in time. It said: ${output.trim() || '(nothing)'}`,
+        )), READY_TIMEOUT_MS)
+
+        const onChunk = (chunk) => {
             output += chunk
-            const match = output.match(/Listening on https?:\/\/[^:]+:(\d+)/)
-            if (!match) return
+            const found = readPort()
+            if (!found) return
             clearTimeout(timer)
-            resolve(Number(match[1]))
-        })
+            child.stdout.off('data', onChunk)
+            child.stderr.off('data', onChunk)
+            resolve(Number(found))
+        }
+
+        child.stdout.on('data', onChunk)
+        child.stderr.on('data', onChunk)
     })
 
     // localhost, not 127.0.0.1: WebAuthn derives its relying party from the hostname, and an
