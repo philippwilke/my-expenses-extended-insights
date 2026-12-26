@@ -1,161 +1,205 @@
 # My Expenses - Extended Insights
 
-## Deployment
+Tools around the [My Expenses](https://github.com/mtotschnig/MyExpenses) Android
+app, behind a login. It is a [Nuxt](https://nuxt.com) application: the browser
+renders the analyses, the server keeps the account and the stored exports, and
+it runs on netcup through the same release workflows as the other projects here.
 
-This guide provides cross-platform instructions for deploying the application using `rsync` and SSH keys.
+## Project structure
 
-### Prerequisites
+```
+app/                        What the browser renders
+├── pages/                  anmelden, einrichten, index (files), einblicke,
+│                           kontoauszug, abgleich
+├── components/             KpiTiles, DashboardPanel, CashflowPanel,
+│                           TimelinePanel, ComparisonPanel, TransactionsPanel,
+│                           LineChart, UploadPicker
+├── composables/            useAuth, useInsights, useInsightsText,
+│                           usePreferences, useI18n
+├── middleware/             auth.global - every page needs a session
+├── utils/palette.js        The validated chart palette, read from the tokens
+└── assets/styles/          tokens.css, components.css
 
-Your setup depends on your operating system.
+server/                     What only the server may do
+├── api/auth/               sign-in, setup, TOTP, sign-out
+├── api/passkeys/           registration and login
+├── api/uploads/            store, list, read, delete
+├── api/rates/              exchange rates, with the key kept server-side
+├── middleware/             require-session
+└── utils/                  auth, session, webauthn, uploads, rate-limit
 
-* **Windows**: This guide uses the **Windows Subsystem for Linux (WSL)**.
-    1.  Open **PowerShell as an Administrator** and run:
-        ```powershell
-        wsl --install
-        ```
-    2.  Restart your PC. This installs WSL and the "Ubuntu" app.
-    3.  Open the **Ubuntu** terminal and install the necessary tools:
-        ```sh
-        sudo apt update && sudo apt install rsync dos2unix
-        ```
+shared/                     Pure modules both sides import
+├── analysis/               parsing, breakdown, currency, period, filter,
+│                           timeline, comparison, rates, diff
+├── parsers/                triodos, paypay, hanseatic, detect, pdf-text
+├── i18n/                   the translation packs
+└── uploads.ts              the shape of a stored export
 
-* **Linux (Debian/Ubuntu)**: `rsync` is usually pre-installed. If not, run:
-    ```sh
-    sudo apt update && sudo apt install rsync
-    ```
+deploy/                     What the release carries: app.js, .htaccess, env
+scripts/                    package-release.mjs, smoke-release.mjs
+tests/                      unit/ (node), api/ + app/ (built server), fixtures/
+```
 
-* **macOS**: `rsync` is pre-installed. No action is needed.
+Colour lives in `tokens.css` only. Charts draw on canvas and cannot read CSS, so
+they resolve the same custom properties through `getComputedStyle` rather than
+keeping a second copy of the palette; a theme change invalidates that cache and
+redraws.
 
-### One-Time Setup (All Platforms)
+Theme and language are kept under the `theme` and `language` keys in
+`localStorage` and applied by a client plugin before the first paint. German,
+English and Japanese are supported; the default follows the browser.
 
-You only need to perform these steps once from your respective terminal (WSL for Windows, Terminal for Linux/macOS).
+## Signing in
 
-1.  **Generate SSH Keys**:
-    If you don't have an SSH key, create one. Press `Enter` at each prompt to accept the defaults.
-    ```sh
-    ssh-keygen -t rsa -b 4096
-    ```
+The first start has no account. `/einrichten` takes a setup token
+(`NUXT_SETUP_TOKEN`) and a password, then shows the TOTP secret to scan once.
+From then on `/anmelden` takes the password plus a six-digit code, or a passkey
+registered under `/`. A used code cannot be used again, and attempts are rate
+limited.
 
-2.  **Copy Your SSH Key to the Server**:
-    This command copies your public key to the server, allowing passwordless login. You will be asked for your password **one last time**.
-    ```sh
-    # Replace the placeholders with your actual server details
-    ssh-copy-id -p [YOUR_SFTP_PORT] [YOUR_SFTP_USER]@[YOUR_SFTP_HOST]
-    ```
+## Tools
 
-### Configuration (All Platforms)
+### Files (`/`)
 
-1.  **Create the `deploy.env` File**:
-    In the project's root directory, create a file named `deploy.env` to store your server details.
+Exports are uploaded here and kept on the server, so an analysis does not need
+the file at hand. A stored export is identified by the SHA-256 of its contents,
+which makes uploading the same file twice a no-op, and it is labelled from what
+is inside it - `my-expenses_2024-01-15_2025-03-30_19` - with the original
+filename kept only for display. Each one can be deleted again.
 
-2.  **Add Your Credentials**:
-    Copy the following template into `deploy.env`. This file is in `.gitignore` and should never be committed.
+### Insights (`/einblicke`)
 
-    ```env
-    # --- SFTP Server Configuration ---
-    LOCAL_SOURCE_PATH="public_www"
-    SFTP_USER="your_username"
-    SFTP_HOST="your_sftp_host"
-    SFTP_PORT="22"
-    SFTP_REMOTE_PATH="/path/to/your/remote/directory"
-    ```
+Reads a stored My Expenses export across five views:
 
-### Usage
+| View | Answers |
+|---|---|
+| Dashboard | How did this period go, and what changed most against the one before it |
+| Mittelfluss | Where the money goes - the split at a glance, then category by category |
+| Zeitverlauf | How it developed, over a chosen range, periodic or cumulative |
+| Vergleich | How years compare, per category |
+| Transaktionen | The rows themselves, sortable and searchable |
 
-1.  **Create/Verify `deploy.sh`**:
-    Ensure the `deploy.sh` script exists in your project root with the following content:
-    ```bash
-    #!/bin/bash
-    set -e
-    echo "⚙️  Loading configuration..."
-    if [ -f "deploy.env" ]; then
-      export $(grep -v '^#' deploy.env | xargs)
-    fi
-    ERROR_SUFFIX="Please define it in deploy.env or as an environment variable."
-    : "${LOCAL_SOURCE_PATH:?LOCAL_SOURCE_PATH is not set. $ERROR_SUFFIX}"
-    : "${SFTP_USER:?SFTP_USER is not set. $ERROR_SUFFIX}"
-    : "${SFTP_HOST:?SFTP_HOST is not set. $ERROR_SUFFIX}"
-    : "${SFTP_PORT:?SFTP_PORT is not set. $ERROR_SUFFIX}"
-    : "${SFTP_REMOTE_PATH:?SFTP_REMOTE_PATH is not set. $ERROR_SUFFIX}"
-    if [ ! -d "$LOCAL_SOURCE_PATH" ]; then
-      echo "❌ Error: Local source directory '$LOCAL_SOURCE_PATH' not found."
-      exit 1
-    fi
-    echo "🚀 Starting deployment to $SFTP_HOST..."
-    echo "----------------------------------------"
-    echo "Source (Local):    ./$LOCAL_SOURCE_PATH/"
-    echo "Target (Remote):   $SFTP_USER@$SFTP_HOST:$SFTP_REMOTE_PATH/"
-    echo "----------------------------------------"
-    rsync -avz --delete --progress \
-      -e "ssh -p $SFTP_PORT" \
-      "$LOCAL_SOURCE_PATH/" \
-      "$SFTP_USER@$SFTP_HOST:$SFTP_REMOTE_PATH/"
-    echo "----------------------------------------"
-    echo "✅ Deployment completed successfully!"
-    echo "----------------------------------------"
-    ```
+The filter bar carries only the controls that apply to the view you are on.
+Year, month, currency and category filters reach every view that uses them.
 
-2.  **Run the Deployment**:
-    * **Windows Users (in WSL Terminal)**: You must first fix the script's line endings.
-        ```sh
-        # Navigate to your project: e.g., cd /mnt/c/Users/YourName/project
-        dos2unix deploy.sh deploy.env
-        chmod +x deploy.sh
-        ./deploy.sh
-        ```
-    * **Linux & macOS Users (in native Terminal)**:
-        ```sh
-        # Navigate to your project
-        chmod +x deploy.sh
-        ./deploy.sh
-        ```
+The cashflow view descends through the category hierarchy the export carries:
+top category, subcategory, and deeper if the file has it. Both forms of export
+are read - one `Category` column holding `Wohnen > Miete`, or separate
+`Category` and `Subcategory` columns.
 
-## Project Components
+Foreign amounts are converted through `/api/rates/*`. The key for that service
+stays on the server (`NUXT_EXCHANGE_RATE_KEY`) instead of being shipped in the
+browser bundle, and past months are cached beside the data so the same month is
+fetched once. A banner reports how many *rates* could not be loaded, and each
+affected row is marked, because an unconverted amount is shown as booked.
 
-The project is now structured around a central dashboard that provides access to various tools.
+#### CSV import settings
 
-### Tool Dashboard
+Export from the app with these settings so the parser recognises the columns.
 
-* **`public_www/index.html`**: This is the main entry point of the project. It's a simple landing page that dynamically loads and displays all available tools from the configuration file below.
-* **`public_www/tools.json`**: This file configures the tool cards that appear on the dashboard. To add a new tool, simply add a new object to this JSON array.
-
-  *Example `tools.json`*:
-    ```json
-    [
-      {
-        "name": "Insights",
-        "emoji": "📊",
-        "path": "insights"
-      }
-    ]
-    ```
-
-### Insights Tool (`/insights`)
-
-This is the primary tool for visualizing and analyzing financial data from a CSV export.
-
-#### CSV Import for Insights
-
-To ensure the Insights tool can correctly parse your data, please use the following settings when exporting from the "My Expenses" application.
-
-**1. Settings (`My Expenses > Settings > Import / Export > Export to CSV`)**
+**Settings** (`My Expenses > Settings > Import / Export > Export to CSV`)
 -   [x] Use separate columns for each level of category hierarchy
 -   [x] Use separate columns for income and expenses
 -   [x] Use separate columns for date and time
 -   [ ] Original amount / Equivalent Amount
 
-**2. Export (`My Expenses > Export`)**
+**Export** (`My Expenses > Export`)
 -   **Data format**: CSV
--   **Delimiter**: `,` (Comma)
+-   **Delimiter**: `,` (comma)
 -   **Date format**: `dd.MM.yy`
 -   **Time format**: `HH:mm`
--   **Decimal separator**: `.` (Dot)
+-   **Decimal separator**: `.` (dot)
 -   **Character encoding**: UTF-8
 
-### Production Build (Minify)
+The parser needs a date column plus either an amount column or an
+income/expense pair; it reports what is missing if a file does not have them.
 
-To optimize the files for production, you can minify the HTML, CSS, and JavaScript.
+### Statement parser (`/kontoauszug`)
 
-**1. Installation**
+Reads a bank statement: PDF statements from Triodos Bank and Hanseatic Bank, and
+PayPay CSV exports. The bank is recognised against a whitespace-collapsed copy
+of the text, so it does not depend on how the PDF happens to be typeset, and the
+date filter is prefilled from the bookings themselves rather than from the
+declared period - a booking whose value date falls outside that period is still
+shown.
+
+### Reconciliation (`/abgleich`)
+
+Compares a My Expenses export against one or more PayPay statements and reports
+matches, amount mismatches, bookings only in the app and bookings missing from
+it. Points spent are reconciled separately so the effective balance can be
+compared with the app balance.
+
+## Local development
+
 ```sh
-npm install -g html-minifier-terser
+npm install
+npm run dev
+```
+
+The development server needs `NUXT_SESSION_PASSWORD` (32 characters or more) and
+`NUXT_SETUP_TOKEN`; see `deploy/dev.env` for the full list. Data is written to `.data/` unless
+`NUXT_DATA_DIR` says otherwise.
+
+Passkeys work locally without `NUXT_WEBAUTHN_ORIGIN`: the server pins the origin itself rather
+than trusting the request, and falls back to `http://localhost:3000`, or to `PORT` where that
+is set. Serving on another port (`nuxt dev --port` does not reach the server) or another host
+means setting `NUXT_WEBAUTHN_ORIGIN`.
+
+## Tests and linting
+
+```sh
+npm run check    # lint, typecheck and tests
+npm test         # the suite on its own
+```
+
+`npm test` runs three layers against one Nuxt build:
+
+- **unit** - the pure modules in node: the three statement parsers on the text
+  pdf.js extracts, aggregation, currency conversion, filters, CSV parsing,
+  timeline bucketing and the year comparison.
+- **api** - the server routes against the real Nitro server, each spec on its own
+  instance with its own data directory, so one spec's account and uploads cannot
+  leak into the next.
+- **app** - the pages in headless Chromium against that same server: the whole
+  account flow, storing and deleting exports, every insights view and filter,
+  both statement formats and the reconciliation run.
+
+Around 180 checks in roughly a minute.
+
+`npm run lint` covers every source file. `npm run typecheck` type-checks the
+application, including the shared JavaScript modules through their JSDoc.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs `lint`, `types` and `tests` on every pull
+request and on pushes to `main`.
+
+To make them block merging, mark them as required once - the workflow file
+cannot do this itself:
+
+**Settings → Branches → Add branch ruleset** (or *Add rule*) for `main`
+
+1.  Enable **Require status checks to pass before merging**.
+2.  Add `lint`, `types` and `tests` to the required checks.
+3.  Optionally enable **Require branches to be up to date before merging** so a
+    branch is re-tested against the latest `main`.
+
+## Backups
+
+The data directory (`.data` locally, `../data` on the server) holds the account and every
+stored export, and nothing else in the repository can reconstruct it.
+
+```bash
+npm run backup                    # writes backups/data-<timestamp>.tar.gz
+npm run restore backups/data-...tar.gz
+```
+
+Restore with the application stopped. `docs/deployment.md` covers the server, what the archive
+leaves out and why a copy belongs off the machine.
+
+## Deployment
+
+A GitHub release tag `vX.Y.Z` is packaged and delivered to netcup through the
+central workflows. `docs/deployment.md` describes the whole path, the secrets it
+needs and how to roll back.

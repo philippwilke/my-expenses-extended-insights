@@ -1,0 +1,617 @@
+/* Components built on the tokens in tokens.css. Plain CSS so the markup stays
+   readable and the pieces behave the same on every page. */
+
+/* A component that sets its own `display` would otherwise outrank the `hidden`
+   attribute's user-agent rule and stay on screen. */
+[hidden] { display: none !important; }
+
+.card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    padding: 1.25rem 1.5rem;
+}
+
+.card-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 1rem;
+}
+
+.card-note {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+/* --- Stat tiles -------------------------------------------------------- */
+
+/* The headline figures belong side by side: read together they are a summary,
+   read one under the other they are four unrelated numbers. */
+.kpi-row {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.stat-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.stat-value {
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+    font-weight: 650;
+    line-height: 1.1;
+    color: var(--text-primary);
+    /* Proportional figures: tabular-nums makes a large number look loose. */
+}
+
+.stat-delta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.stat-delta[data-direction="up"] { color: var(--delta-up); }
+.stat-delta[data-direction="down"] { color: var(--delta-down); }
+
+/* --- Flow strip: one whole split into its parts ------------------------- */
+
+.flow-strip {
+    display: flex;
+    gap: 2px;              /* surface gap, never a border around fills */
+    height: 2.5rem;
+    border-radius: var(--radius-control);
+    overflow: hidden;
+}
+
+.flow-segment {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-on-fill);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.flow-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-top: 0.875rem;
+}
+
+.flow-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.legend-swatch {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    flex: none;
+}
+
+/* --- Meter list: ranked bars, one row per part -------------------------- */
+
+.meter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.meter-row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 14rem) 1fr auto;
+    align-items: center;
+    gap: 0 1rem;
+    width: 100%;
+    padding: 0.5rem 0.5rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    color: var(--text-primary);
+}
+
+button.meter-row { cursor: pointer; }
+button.meter-row:hover { background: var(--surface-hover); }
+
+.meter-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.meter-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    min-width: 0;
+}
+
+.meter-name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meter-track {
+    display: block;          /* a span is inline, where height does nothing */
+    height: 0.625rem;
+    border-radius: 4px;           /* rounded data-end */
+    background: var(--surface-sunken);
+    overflow: hidden;
+    min-width: 3rem;
+}
+
+.meter-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    min-width: 2px;
+}
+
+.meter-figures {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.meter-share {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    min-width: 3.25rem;
+    text-align: right;
+}
+
+.meter-drill {
+    color: var(--text-secondary);
+    flex: none;
+}
+
+/* --- Breadcrumb --------------------------------------------------------- */
+
+.breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+.breadcrumb button {
+    border: 0;
+    background: transparent;
+    padding: 0.125rem 0.25rem;
+    border-radius: var(--radius-control);
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.breadcrumb button:hover { background: var(--accent-wash); }
+.breadcrumb button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.breadcrumb [aria-current="page"] { color: var(--text-primary); font-weight: 600; }
+
+/* --- Segmented control (view-local toggles) ----------------------------- */
+
+.segmented {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    background: var(--surface-sunken);
+    border-radius: var(--radius-control);
+}
+
+.segmented button {
+    border: 0;
+    background: transparent;
+    padding: 0.3rem 0.7rem;
+    border-radius: calc(var(--radius-control) - 1px);
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.segmented button[aria-pressed="true"] {
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* --- Data table (the table-view twin every chart needs) ----------------- */
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.data-table th,
+.data-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border-hairline);
+    text-align: left;
+}
+
+.data-table th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.data-table td.numeric,
+.data-table th.numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.empty-note {
+    padding: 2rem 0;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+/* --- Sortable table headers --------------------------------------------- */
+
+.data-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-card);
+    z-index: 1;
+}
+
+.tx-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+}
+
+.tx-sort:hover { color: var(--text-primary); }
+.tx-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tx-sort::after {
+    content: "";
+    font-size: 0.7em;
+}
+
+th[aria-sort="ascending"] .tx-sort::after { content: "▲"; }
+th[aria-sort="descending"] .tx-sort::after { content: "▼"; }
+th[aria-sort] .tx-sort { color: var(--text-primary); }
+
+.amount-income { color: var(--delta-up); font-weight: 600; }
+.amount-expense { color: var(--text-primary); font-weight: 600; }
+.row-sub { color: var(--text-secondary); font-size: 0.8125rem; }
+
+.rate-approximate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1em;
+    height: 1.1em;
+    margin-left: 0.35rem;
+    border-radius: 50%;
+    background: var(--status-warning);
+    color: #0b0b0b;
+    font-size: 0.7em;
+    font-weight: 700;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+/* --- Accent utilities shared by the single-file tools ------------------- */
+
+.accent-text { color: var(--accent); }
+/* Background only: a container that tints itself must not recolour its text. */
+.accent-wash { background: var(--accent-wash); }
+.accent-solid { background: var(--accent); color: var(--text-on-fill); }
+.accent-solid:hover { background: var(--accent-strong); }
+.file\:accent-wash::file-selector-button { background: var(--accent-wash); color: var(--accent); }
+
+:where(button, a, input, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+#upload-section.is-dragging,
+#csv-dropzone.is-dragging {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+}
+
+/* --- Forms -------------------------------------------------------------- */
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.field input,
+.field select {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.button {
+    padding: 0.6rem 1rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.button[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.button-quiet {
+    background: transparent;
+    color: var(--accent);
+}
+
+.button-danger {
+    background: transparent;
+    color: var(--delta-down);
+}
+
+.form-error {
+    margin: 0;
+    color: var(--delta-down);
+    font-size: 0.875rem;
+}
+
+.form-hint {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.secret-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    word-break: break-all;
+    background: var(--surface-sunken);
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--radius-control);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* --- Upload picker ------------------------------------------------------ */
+
+.picker {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    padding: 1rem;
+    margin: 0;
+}
+
+.picker-list {
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.picker-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+}
+
+.picker-row:hover {
+    background: var(--surface-hover);
+}
+
+.picker-row.is-selected {
+    background: var(--accent-wash);
+}
+
+.picker-label {
+    flex: 1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8125rem;
+}
+
+.picker-meta {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.picker-add {
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* --- Statement entries -------------------------------------------------- */
+
+.entries {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+}
+
+.day-heading {
+    padding: 1rem 0 0.35rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.35rem;
+    background: var(--surface-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    cursor: pointer;
+    transition: opacity 0.2s, filter 0.2s;
+}
+
+.entry.is-ticked {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.entry-text {
+    min-width: 0;
+}
+
+.entry-description {
+    margin: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.entry-amount {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.entry-amount.is-out { color: var(--delta-down); }
+.entry-amount.is-in { color: var(--delta-up); }
+
+.balance-entry {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 1rem;
+    margin: 0.5rem 0;
+    border-top: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-style: italic;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- Touch and narrow screens ------------------------------------------- */
+
+/*
+ * A finger is not a cursor. Chromium's touch adjustment picks the best candidate
+ * within about 16px of the tap, so a 39px button with a list ending 16px above it
+ * loses the tap to the list. Controls get the 44px Apple and Google both ask for,
+ * which also puts real space between them.
+ */
+@media (pointer: coarse), (max-width: 40rem) {
+    .button,
+    .field input,
+    .field select,
+    .segmented button,
+    .view-btn,
+    .data-table th button {
+        min-height: 2.75rem;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding-block: 0.75rem;
+    }
+}
+
+/*
+ * A table of five columns does not fit 390px and must not drag the page sideways
+ * with it. Each one scrolls inside its card instead, so only the table moves.
+ */
+@media (max-width: 40rem) {
+    .page {
+        padding: 1rem;
+    }
+
+    .table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-scroll .data-table {
+        min-width: 32rem;
+    }
+
+    /* The view switcher scrolls rather than wrapping into an uneven block. */
+    .segmented {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .segmented::-webkit-scrollbar {
+        display: none;
+    }
+
+    .segmented button {
+        flex: 0 0 auto;
+    }
+}

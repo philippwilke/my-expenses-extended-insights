@@ -1,3 +1,14 @@
 .idea
 
 deploy.env
+node_modules/
+
+# Nuxt build output and local data
+.nuxt/
+.output/
+.data/
+release/
+
+# Screenshots the test runner writes when a browser spec crashes
+tests/*-failure.png
+backups/

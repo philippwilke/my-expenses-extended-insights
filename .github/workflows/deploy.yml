@@ -1,0 +1,57 @@
+name: Deploy
+
+# A pre-release goes to the dev stage, a release to production, decided by the release as it is
+# when the run starts (docs/deployment.md). The delivery itself is the local action
+# .github/actions/deliver, taken from a branch (main unless named by hand), so a release is
+# always delivered by today's delivery while its settings come from its own tag. The whole flow
+# is philippwilke/utils' deploy/netcup-stages.
+
+on:
+  workflow_run:
+    workflows: [Package]
+    types: [completed]
+  release:
+    types: [released] # a pre-release turned into a release
+  workflow_dispatch: # by hand: pick the release's tag under "Use workflow from"
+    inputs:
+      branch:
+        description: Branch whose delivery runs
+        required: true
+        type: string
+        default: main
+      stage:
+        description: Stage
+        required: true
+        type: choice
+        options: [Development, Production]
+
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+      && format('Deploy {0} to {1}, by hand with {2}', github.ref_name, inputs.stage, inputs.branch)
+    || github.event_name == 'release'
+      && format('Deploy {0} to Production', github.event.release.tag_name)
+    || format('Deploy {0} to {1}', github.event.workflow_run.head_branch,
+        endsWith(github.event.workflow_run.display_title, ', pre-release') && 'Development' || 'Production') }}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deliver to netcup
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-netcup-my-expenses
+      cancel-in-progress: false
+    steps:
+      # The delivery of the branch, not of the tag the run started from.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.event.repository.default_branch }}
+          path: .deploy-workflow
+          sparse-checkout: .github/actions/deliver
+      - uses: ./.deploy-workflow/.github/actions/deliver
+        with:
+          stage: ${{ inputs.stage }}
+          secrets: ${{ toJSON(secrets) }}
+          vars: ${{ toJSON(vars) }}
