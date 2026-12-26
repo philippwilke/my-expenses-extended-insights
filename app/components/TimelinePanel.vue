@@ -12,10 +12,7 @@ const props = defineProps<{ transactions: Transaction[], categories: string[] }>
 const { t, format, money, targetCurrency } = useInsightsText()
 const { language } = usePreferences()
 
-const timeframe = ref('1y')
-const mode = ref<'periodic' | 'cumulative'>('periodic')
-
-const TIMEFRAMES = ['1m', '6m', '1y', '2y', '3y', '5y', '10y', 'max'] as const
+const { timeframe, timelineMode: mode } = useInsights()
 
 const periods = computed(() => periodsFor(props.transactions, timeframe.value))
 
@@ -141,25 +138,6 @@ const netChart = computed<ChartConfiguration>(() => {
 
 <template>
   <div class="timeline">
-    <div class="card filters-inline">
-      <label class="field">
-        <span class="stat-label">{{ t('timeRange') }}</span>
-        <select id="timeframe-select" v-model="timeframe">
-          <option v-for="option in TIMEFRAMES" :key="option" :value="option">
-            {{ t(option === 'max' ? 'timeframeMax' : `timeframe${option}`) }}
-          </option>
-        </select>
-      </label>
-
-      <label class="field">
-        <span class="stat-label">{{ t('timelineMode') }}</span>
-        <select id="timeline-mode-select" v-model="mode">
-          <option value="periodic">{{ t('periodic') }}</option>
-          <option value="cumulative">{{ t('cumulative') }}</option>
-        </select>
-      </label>
-    </div>
-
     <section class="card" aria-labelledby="tl-categories-title">
       <h3 id="tl-categories-title" class="card-title">{{ t('categoryTimelineTitle') }}</h3>
       <LineChart id="category-timeline-chart" :config="categoryChart" :label="t('categoryTimelineTitle')" />
@@ -177,11 +155,5 @@ const netChart = computed<ChartConfiguration>(() => {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-}
-
-.filters-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
 }
 </style>

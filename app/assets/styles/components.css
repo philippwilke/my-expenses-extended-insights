@@ -26,6 +26,14 @@
 
 /* --- Stat tiles -------------------------------------------------------- */
 
+/* The headline figures belong side by side: read together they are a summary,
+   read one under the other they are four unrelated numbers. */
+.kpi-row {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
 .stat-tile {
     display: flex;
     flex-direction: column;

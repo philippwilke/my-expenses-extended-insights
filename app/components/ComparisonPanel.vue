@@ -5,7 +5,7 @@ import { localeOf } from '#shared/i18n'
 import { palette } from '~/utils/palette.js'
 import type { Transaction } from '~/composables/useInsights'
 
-const props = defineProps<{ transactions: Transaction[], years: string[] }>()
+const props = defineProps<{ transactions: Transaction[] }>()
 
 const TOP_CATEGORY_COUNT = 10
 const MIN_YEARS_FOR_DEVIATION = 2
@@ -13,26 +13,15 @@ const MIN_YEARS_FOR_DEVIATION = 2
 const { t, money } = useInsightsText()
 const { language } = usePreferences()
 
-const selected = ref<string[]>([])
-const shape = ref<'bar' | 'shares'>('bar')
-const measure = ref<'net' | 'income'>('net')
-
-// A year that leaves the export is dropped from the selection rather than compared as empty.
-watch(() => props.years, (available) => {
-  selected.value = selected.value.filter((year) => available.includes(year))
-})
+const {
+  comparisonYears: selected, comparisonShape: shape, comparisonMeasure: measure,
+} = useInsights()
 
 const aggregated = computed(() =>
   aggregateByYear(props.transactions, selected.value, measure.value))
 
 const categories = computed(() => Object.keys(aggregated.value).sort())
 const canCompare = computed(() => selected.value.length >= MIN_YEARS_FOR_DEVIATION)
-
-function toggleYear(year: string) {
-  selected.value = selected.value.includes(year)
-    ? selected.value.filter((other) => other !== year)
-    : [...selected.value, year].sort()
-}
 
 function barOptions(): ChartConfiguration['options'] {
   const chrome = palette.chrome()
@@ -89,34 +78,6 @@ const sharesPerYear = computed(() => selected.value.map((year) => ({
 
 <template>
   <div class="comparison">
-    <div class="card filters-inline">
-      <fieldset class="field">
-        <legend class="stat-label">{{ t('selectYears') }}</legend>
-        <div id="comparison-year-selector" class="year-chips">
-          <label v-for="year in years" :key="year" :class="{ 'is-on': selected.includes(year) }">
-            <input type="checkbox" :checked="selected.includes(year)" @change="toggleYear(year)">
-            {{ year }}
-          </label>
-        </div>
-      </fieldset>
-
-      <label class="field">
-        <span class="stat-label">{{ t('chartType') }}</span>
-        <select id="comparison-chart-type-select" v-model="shape">
-          <option value="bar">{{ t('barChart') }}</option>
-          <option value="shares">{{ t('sharesPerYear') }}</option>
-        </select>
-      </label>
-
-      <label class="field">
-        <span class="stat-label">{{ t('comparisonDataLabel') }}</span>
-        <select id="comparison-data-type-select" v-model="measure">
-          <option value="net">{{ t('comparisonNet') }}</option>
-          <option value="income">{{ t('comparisonIncome') }}</option>
-        </select>
-      </label>
-    </div>
-
     <p v-if="!selected.length" id="no-comparison-data" class="card empty-note">
       {{ t('noComparisonData') }}
     </p>
@@ -165,48 +126,6 @@ const sharesPerYear = computed(() => selected.value.map((year) => ({
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-}
-
-.filters-inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1.5rem;
-}
-
-.filters-inline fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.year-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.35rem;
-}
-
-.year-chips label {
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.year-chips label.is-on {
-  border-color: var(--accent);
-  background: var(--accent-wash);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.year-chips input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .shares {

@@ -18,6 +18,9 @@ export interface Transaction {
 
 export type CurrencyMode = 'EUR_CONVERTED' | 'EUR_ONLY' | 'JPY_CONVERTED' | 'JPY_ONLY'
 export type ViewName = 'dashboard' | 'cashflow' | 'timeline' | 'comparison' | 'transactions'
+export type TimelineMode = 'periodic' | 'cumulative'
+export type ComparisonShape = 'bar' | 'shares'
+export type ComparisonMeasure = 'net' | 'income'
 
 /**
  * What the hand-written store used to hold. Every derived set is a `computed`, so selecting a
@@ -36,6 +39,14 @@ export function useInsights() {
   const year = useState('insights-year', () => 'all')
   const month = useState('insights-month', () => 'all')
   const selectedCategories = useState<Set<string>>('insights-categories', () => new Set())
+
+  // The timeline and the comparison have filters of their own. They live here with the rest,
+  // so every view's controls can share one filter bar instead of each growing a second one.
+  const timeframe = useState('insights-timeframe', () => '1y')
+  const timelineMode = useState<TimelineMode>('insights-timeline-mode', () => 'periodic')
+  const comparisonYears = useState<string[]>('insights-comparison-years', () => [])
+  const comparisonShape = useState<ComparisonShape>('insights-comparison-shape', () => 'bar')
+  const comparisonMeasure = useState<ComparisonMeasure>('insights-comparison-measure', () => 'net')
 
   const filters = computed(() => ({
     year: year.value,
@@ -125,6 +136,11 @@ export function useInsights() {
     month.value = 'all'
   }
 
+  // A year that leaves the export is dropped rather than compared as empty.
+  watch(years, (available) => {
+    comparisonYears.value = comparisonYears.value.filter((entry) => available.includes(entry))
+  })
+
   return {
     transactions,
     sourceLabel,
@@ -137,6 +153,11 @@ export function useInsights() {
     years,
     categories,
     selectedCategories,
+    timeframe,
+    timelineMode,
+    comparisonYears,
+    comparisonShape,
+    comparisonMeasure,
     filters,
     processed,
     inPeriod,

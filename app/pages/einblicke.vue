@@ -6,6 +6,7 @@ const {
   transactions, sourceLabel, loading, error, view, currency, year, month, years,
   categories, selectedCategories, filtered, inCategories, previousPeriod,
   hasComparablePeriod, missingRates, load, clear,
+  timeframe, timelineMode, comparisonYears, comparisonShape, comparisonMeasure,
 } = useInsights()
 
 const { t, format, months } = useInsightsText()
@@ -19,12 +20,28 @@ const CURRENCY_LABELS: Record<CurrencyMode, string> = {
   JPY_ONLY: 'currencyJpyOnly',
 }
 
-/** Which views each control belongs to, so a filter never applies to a view that ignores it. */
+const TIMEFRAMES = ['1m', '6m', '1y', '2y', '3y', '5y', '10y', 'max']
+
+/**
+ * Which views each control belongs to, so a filter never applies to a view that ignores it.
+ * Every view's controls sit in the one filter bar; none grows a second one of its own.
+ */
 const SHOWS = {
   period: ['dashboard', 'transactions', 'cashflow'],
   currency: ['dashboard', 'transactions', 'cashflow', 'comparison'],
   categories: ['dashboard', 'transactions', 'cashflow', 'timeline', 'comparison'],
+  timeline: ['timeline'],
+  comparison: ['comparison'],
 } as const
+
+const shows = (control: keyof typeof SHOWS) =>
+  (SHOWS[control] as readonly string[]).includes(view.value)
+
+function toggleYear(year: string) {
+  comparisonYears.value = comparisonYears.value.includes(year)
+    ? comparisonYears.value.filter((other) => other !== year)
+    : [...comparisonYears.value, year].sort()
+}
 
 const { data: uploads } = await useFetch<StoredUpload[]>('/api/uploads')
 const available = computed(() =>
@@ -92,7 +109,7 @@ const allSelected = computed(() => selectedCategories.value.size === categories.
       </p>
 
       <div id="filter-row" class="card filters" :data-view="view">
-        <template v-if="(SHOWS.period as readonly string[]).includes(view)">
+        <template v-if="shows('period')">
           <label class="field">
             <span class="stat-label">{{ t('yearLabel') }}</span>
             <select id="year-select" v-model="year">
@@ -112,7 +129,7 @@ const allSelected = computed(() => selectedCategories.value.size === categories.
           </label>
         </template>
 
-        <label v-if="(SHOWS.currency as readonly string[]).includes(view)" id="currency-filter" class="field">
+        <label v-if="shows('currency')" id="currency-filter" class="field">
           <span class="stat-label">{{ t('currencyLabel') }}</span>
           <select id="currency-select" v-model="currency">
             <option v-for="code in CURRENCIES" :key="code" :value="code">
@@ -121,7 +138,7 @@ const allSelected = computed(() => selectedCategories.value.size === categories.
           </select>
         </label>
 
-        <div v-if="(SHOWS.categories as readonly string[]).includes(view)" class="field">
+        <div v-if="shows('categories')" class="field">
           <span class="stat-label">{{ t('filterCategories') }}</span>
           <button
             id="open-category-modal-btn"
@@ -133,6 +150,61 @@ const allSelected = computed(() => selectedCategories.value.size === categories.
             {{ allSelected ? t('selectAll') : `${selectedCategories.size} / ${categories.length}` }}
           </button>
         </div>
+
+        <template v-if="shows('timeline')">
+          <label class="field">
+            <span class="stat-label">{{ t('timeRange') }}</span>
+            <select id="timeframe-select" v-model="timeframe">
+              <option v-for="option in TIMEFRAMES" :key="option" :value="option">
+                {{ t(option === 'max' ? 'timeframeMax' : `timeframe${option}`) }}
+              </option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="stat-label">{{ t('timelineMode') }}</span>
+            <select id="timeline-mode-select" v-model="timelineMode">
+              <option value="periodic">{{ t('periodic') }}</option>
+              <option value="cumulative">{{ t('cumulative') }}</option>
+            </select>
+          </label>
+        </template>
+
+        <template v-if="shows('comparison')">
+          <fieldset class="field">
+            <legend class="stat-label">{{ t('selectYears') }}</legend>
+            <div id="comparison-year-selector" class="year-chips">
+              <label
+                v-for="option in years"
+                :key="option"
+                :class="{ 'is-on': comparisonYears.includes(option) }"
+              >
+                <input
+                  type="checkbox"
+                  :checked="comparisonYears.includes(option)"
+                  @change="toggleYear(option)"
+                >
+                {{ option }}
+              </label>
+            </div>
+          </fieldset>
+
+          <label class="field">
+            <span class="stat-label">{{ t('chartType') }}</span>
+            <select id="comparison-chart-type-select" v-model="comparisonShape">
+              <option value="bar">{{ t('barChart') }}</option>
+              <option value="shares">{{ t('sharesPerYear') }}</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="stat-label">{{ t('comparisonDataLabel') }}</span>
+            <select id="comparison-data-type-select" v-model="comparisonMeasure">
+              <option value="net">{{ t('comparisonNet') }}</option>
+              <option value="income">{{ t('comparisonIncome') }}</option>
+            </select>
+          </label>
+        </template>
 
         <span class="source-note form-hint">{{ sourceLabel }}</span>
       </div>
@@ -181,12 +253,7 @@ type="checkbox" :checked="selectedCategories.has(category)"
         :transactions="inCategories"
         :categories="categories.filter((c) => selectedCategories.has(c))"
       />
-      <ComparisonPanel
-        v-else-if="view === 'comparison'"
-        id="comparison-view"
-        :transactions="inCategories"
-        :years="years"
-      />
+      <ComparisonPanel v-else-if="view === 'comparison'" id="comparison-view" :transactions="inCategories" />
       <TransactionsPanel v-else id="transactions-view" :transactions="filtered" />
     </template>
   </main>
@@ -217,6 +284,41 @@ type="checkbox" :checked="selectedCategories.has(category)"
 
 .categories-button {
   border: 1px solid var(--border-strong);
+}
+
+.filters fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.year-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.year-chips label {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.year-chips label.is-on {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.year-chips input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .categories {

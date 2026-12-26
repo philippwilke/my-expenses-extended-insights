@@ -55,8 +55,16 @@ export default async function ({ page, server, fixtures, check }) {
     check('deleting removes it from the list',
         (await page.locator('.data-table tbody tr').count()) === 0)
 
+    // The frame around the pages follows the language, not only the pages themselves.
+    await page.selectOption('#lang-select', 'de')
+    await page.waitForFunction(() =>
+        document.querySelector('#sign-out')?.textContent?.trim() === 'Abmelden')
+    check('the navigation is translated along with the pages',
+        (await page.locator('.nav-links a').first().innerText()) === 'Dateien',
+        await page.locator('.nav-links a').first().innerText())
+
     // --- Sign out and back in --------------------------------------------
-    await page.click('button:has-text("Abmelden")')
+    await page.click('#sign-out')
     await page.waitForURL('**/anmelden')
     check('signing out leads to the sign-in page',
         new URL(page.url()).pathname === '/anmelden')
@@ -78,7 +86,7 @@ export default async function ({ page, server, fixtures, check }) {
     check('the right one signs back in', true)
 
     // The code just used is now spent: the same one cannot sign in again.
-    await page.click('button:has-text("Abmelden")')
+    await page.click('#sign-out')
     await page.waitForURL('**/anmelden')
     await page.fill('input[type=password]', 'ein-langes-passwort')
     await page.fill('input[inputmode=numeric]', codeFor(secret, 30_000))

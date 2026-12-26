@@ -151,7 +151,7 @@ function reset() {
       >
       <label for="statement-input" class="accent-text">{{ t('uploadTitle') }}</label>
       <span class="form-hint">{{ t('uploadSubtitle') }}</span>
-      <p v-if="loading" class="form-hint">{{ t('loadingText') }}</p>
+      <p v-if="loading" class="form-hint">{{ t('loadingMessage') }}</p>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     </section>
 

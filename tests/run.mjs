@@ -10,7 +10,7 @@ const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(TESTS_DIR, 'fixtures');
 
 // Pure modules are checked in node: no browser, no server, milliseconds.
-const UNIT_SPECS = ['parsers', 'breakdown', 'timeline', 'comparison'];
+const UNIT_SPECS = ['parsers', 'breakdown', 'timeline', 'comparison', 'i18n'];
 
 // Server routes are checked against the built Nitro server, each on its own instance so
 // one spec's account and uploads cannot leak into the next.

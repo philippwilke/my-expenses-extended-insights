@@ -1,28 +1,30 @@
 <script setup lang="ts">
+import { CHROME_TRANSLATIONS } from '#shared/i18n/chrome.js'
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '#shared/i18n'
 
 const { status, signOut } = useAuth()
 const { theme, language, setLanguage, toggleTheme } = usePreferences()
+const { t } = useI18n(CHROME_TRANSLATIONS)
 
 const NAV = [
-  { to: '/', label: 'Dateien' },
-  { to: '/einblicke', label: 'Einblicke' },
-  { to: '/kontoauszug', label: 'Kontoauszug' },
-  { to: '/abgleich', label: 'Abgleich' },
+  { to: '/', key: 'files' },
+  { to: '/einblicke', key: 'insights' },
+  { to: '/kontoauszug', key: 'statement' },
+  { to: '/abgleich', key: 'reconciliation' },
 ]
 </script>
 
 <template>
   <div class="shell">
-    <nav v-if="status?.signedIn" class="topbar" aria-label="Hauptnavigation">
+    <nav v-if="status?.signedIn" class="topbar" :aria-label="t('navigation')">
       <ul class="nav-links">
         <li v-for="item in NAV" :key="item.to">
-          <NuxtLink :to="item.to">{{ item.label }}</NuxtLink>
+          <NuxtLink :to="item.to">{{ t(item.key) }}</NuxtLink>
         </li>
       </ul>
 
       <div class="nav-tools">
-        <label class="visually-hidden" for="lang-select">Sprache</label>
+        <label class="visually-hidden" for="lang-select">{{ t('language') }}</label>
         <select
           id="lang-select"
           :value="language"
@@ -41,10 +43,10 @@ const NAV = [
           :aria-pressed="theme === 'dark'"
           @click="toggleTheme"
         >
-          {{ theme === 'dark' ? 'Hell' : 'Dunkel' }}
+          {{ t(theme === 'dark' ? 'toLight' : 'toDark') }}
         </button>
 
-        <button type="button" class="button button-quiet" @click="signOut">Abmelden</button>
+        <button id="sign-out" type="button" class="button button-quiet" @click="signOut">{{ t('signOut') }}</button>
       </div>
     </nav>
 
