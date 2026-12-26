@@ -6,6 +6,7 @@ const { theme, language, setLanguage, toggleTheme } = usePreferences()
 
 const NAV = [
   { to: '/', label: 'Dateien' },
+  { to: '/einblicke', label: 'Einblicke' },
   { to: '/kontoauszug', label: 'Kontoauszug' },
   { to: '/abgleich', label: 'Abgleich' },
 ]

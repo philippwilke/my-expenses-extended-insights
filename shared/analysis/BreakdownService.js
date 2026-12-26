@@ -6,6 +6,10 @@ const OTHER_KEY = '__other__';
  * same function serves every depth.
  */
 export class BreakdownService {
+    /**
+     * @param {Array<object>} transactions
+     * @returns {{income: number, expense: number, net: number}}
+     */
     static totals(transactions) {
         let income = 0;
         let expense = 0;
@@ -24,7 +28,9 @@ export class BreakdownService {
 
     /**
      * The next level below `path`, ranked by amount.
-     * @returns {Array<{key,path,total,share,count,hasChildren}>}
+     * @param {Array<object>} transactions
+     * @param {{ path?: string[], type?: 'income' | 'expense' }} [scope]
+     * @returns {Array<{key: string, label?: string, path: string[], total: number, share: number, count: number, hasChildren: boolean}>}
      */
     static childrenOf(transactions, { path = [], type } = {}) {
         const scoped = this.atPath(transactions, path)
@@ -56,6 +62,11 @@ export class BreakdownService {
     /**
      * Keeps the largest `max` entries and folds the tail into one "Other" row,
      * so a chart never needs a ninth categorical colour.
+     * @template {{key: string, total: number, share: number, count: number}} T
+     * @param {T[]} items
+     * @param {number} max
+     * @param {string} label
+     * @returns {Array<T & {label?: string, folded?: number}>}
      */
     static fold(items, max, label) {
         if (items.length <= max) return items;

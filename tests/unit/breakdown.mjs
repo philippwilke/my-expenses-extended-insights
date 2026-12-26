@@ -1,8 +1,8 @@
-import { BreakdownService } from '../../public_www/insights/js/services/BreakdownService.js';
-import { CurrencyService } from '../../public_www/insights/js/services/CurrencyService.js';
-import { FilterService } from '../../public_www/insights/js/services/FilterService.js';
-import { PeriodService } from '../../public_www/insights/js/services/PeriodService.js';
-import { TransactionParser } from '../../public_www/insights/js/services/TransactionParser.js';
+import { BreakdownService } from '../../shared/analysis/BreakdownService.js';
+import { CurrencyService } from '../../shared/analysis/CurrencyService.js';
+import { FilterService } from '../../shared/analysis/FilterService.js';
+import { PeriodService } from '../../shared/analysis/PeriodService.js';
+import { TransactionParser } from '../../shared/analysis/TransactionParser.js';
 
 const tx = (path, amount, type = 'expense', date = '2024-02-15T12:00:00.000Z') =>
     ({ categoryPath: path, category: path[0], displayAmount: amount, amount, type, date, currency: 'EUR' });

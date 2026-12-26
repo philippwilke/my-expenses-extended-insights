@@ -23,6 +23,10 @@ export default defineNuxtConfig({
     setupToken: '',
     /** The public origin passkeys are bound to, when a proxy hides it (e.g. https://example.com). */
     webauthnOrigin: '',
+    /** Converted amounts come from this service. The browser used to carry the key in its
+     *  own source; it stays on the server now, and past months are cached beside the data. */
+    exchangeRateBaseUrl: 'https://api.phiwi.de/exchange-rates/v1/EUR',
+    exchangeRateKey: '',
   },
 
   nitro: {

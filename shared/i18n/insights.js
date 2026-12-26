@@ -1,8 +1,8 @@
-import { AppStore } from '../store/AppStore.js';
-import { DEFAULT_LANG, localeOf, resolveLanguage } from '../../../assets/js/i18n.js';
-
-export class I18nService {
-    static translations = {
+/**
+ * The insights pages' strings. `months` is a list rather than a string, so the pack is
+ * read with `t` for text and `months` for the names of the months.
+ */
+export const INSIGHTS_TRANSLATIONS = {
         de: {
             pageTitle: "My Expenses - Erweiterte Einblicke",
             loadingMessage: "Lade Daten...",
@@ -98,6 +98,7 @@ export class I18nService {
             noComparisonDeviationData: "Nicht genügend Daten für einen Abweichungsvergleich vorhanden (mind. 2 Jahre benötigt).",
             barChart: "Balkendiagramm",
             pieCharts: "Kreisdiagramme",
+            sharesPerYear: "Anteile je Jahr",
             incomeTitle: "Einnahmen",
             expenseTitle: "Ausgaben",
             netTitle: "Ersparnis",
@@ -200,6 +201,7 @@ export class I18nService {
             noComparisonDeviationData: "Not enough data for a deviation comparison (min. 2 years required).",
             barChart: "Bar Chart",
             pieCharts: "Pie Charts",
+            sharesPerYear: "Shares per year",
             incomeTitle: "Income",
             expenseTitle: "Expenses",
             netTitle: "Savings",
@@ -302,6 +304,7 @@ export class I18nService {
             noComparisonDeviationData: "乖離比較に十分なデータがありません（最低2年必要）。",
             barChart: "棒グラフ",
             pieCharts: "円グラフ",
+            sharesPerYear: "年ごとの内訳",
             incomeTitle: "収入",
             expenseTitle: "支出",
             netTitle: "貯蓄",
@@ -309,52 +312,4 @@ export class I18nService {
             tableTitle: "概要",
             detailedCategoryTitle: "詳細カテゴリー表示"
         }
-    };
-
-    static async init() {
-        this.updateDOM();
-        window.addEventListener('i18n-update-required', () => this.updateDOM());
     }
-
-    static get(key) {
-        return this.translations[this.currentLang()][key] ?? this.translations[DEFAULT_LANG][key] ?? key;
-    }
-
-    static format(key, params = {}) {
-        return Object.entries(params).reduce(
-            (text, [name, value]) => text.replaceAll(`{${name}}`, value),
-            this.get(key)
-        );
-    }
-
-    static updateDOM() {
-        document.querySelectorAll('[data-i18n-key]').forEach(el => {
-            const translation = this.get(el.dataset.i18nKey);
-            if (el.tagName === 'INPUT') el.placeholder = translation;
-            else el.textContent = translation;
-        });
-
-        const months = this.get('months');
-        document.querySelectorAll('[data-i18n-month]').forEach(el => {
-            el.textContent = months[Number(el.dataset.i18nMonth)];
-        });
-
-        document.documentElement.lang = this.currentLang();
-    }
-
-    static currentLang() {
-        return resolveLanguage(AppStore.state.ui.currentLang);
-    }
-
-    static locale() {
-        return localeOf(this.currentLang());
-    }
-
-    static formatCurrency(amount, currency) {
-        return new Intl.NumberFormat(this.locale(), { style: 'currency', currency }).format(amount);
-    }
-
-    static formatDate(date) {
-        return new Date(date).toLocaleDateString(this.locale());
-    }
-}

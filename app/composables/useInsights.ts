@@ -1,0 +1,152 @@
+import { CurrencyService } from '#shared/analysis/CurrencyService.js'
+import { FilterService } from '#shared/analysis/FilterService.js'
+import { PeriodService } from '#shared/analysis/PeriodService.js'
+import { TransactionParser } from '#shared/analysis/TransactionParser.js'
+import { mergeRates, monthsNeeded, rateFor } from '#shared/analysis/rates.js'
+
+export interface Transaction {
+  date: string
+  category: string
+  subcategory: string
+  categoryPath: string[]
+  description: string
+  amount: number
+  currency: string
+  displayAmount?: number
+  rateMissing?: boolean
+}
+
+export type CurrencyMode = 'EUR_CONVERTED' | 'EUR_ONLY' | 'JPY_CONVERTED' | 'JPY_ONLY'
+export type ViewName = 'dashboard' | 'cashflow' | 'timeline' | 'comparison' | 'transactions'
+
+/**
+ * What the hand-written store used to hold. Every derived set is a `computed`, so selecting a
+ * year no longer means remembering which four lists to recalculate and in which order.
+ */
+export function useInsights() {
+  const transactions = useState<Transaction[]>('insights-transactions', () => [])
+  const rates = useState<Record<string, unknown>>('insights-rates', () => ({}))
+  const ratesAvailable = useState<boolean | null>('insights-rates-available', () => null)
+  const loading = useState('insights-loading', () => false)
+  const error = useState('insights-error', () => '')
+  const sourceLabel = useState('insights-source', () => '')
+
+  const view = useState<ViewName>('insights-view', () => 'dashboard')
+  const currency = useState<CurrencyMode>('insights-currency', () => 'EUR_CONVERTED')
+  const year = useState('insights-year', () => 'all')
+  const month = useState('insights-month', () => 'all')
+  const selectedCategories = useState<Set<string>>('insights-categories', () => new Set())
+
+  const filters = computed(() => ({
+    year: year.value,
+    month: month.value,
+    categories: selectedCategories.value,
+  }))
+
+  const categories = computed(() =>
+    [...new Set(transactions.value.map((t) => t.category))].sort())
+
+  const converted = computed(() =>
+    CurrencyService.process(
+      transactions.value,
+      currency.value,
+      (date: string, code: string) => rateFor(rates.value, date, code),
+    ) as { transactions: Transaction[], missingRates: number })
+
+  const processed = computed(() => converted.value.transactions)
+  const missingRates = computed(() => converted.value.missingRates)
+
+  const inPeriod = computed(() => FilterService.byPeriod(processed.value, filters.value))
+  const inCategories = computed(() => FilterService.byCategory(processed.value, filters.value))
+  const filtered = computed(() => FilterService.byCategory(inPeriod.value, filters.value))
+
+  const previousPeriod = computed(() =>
+    FilterService.byCategory(PeriodService.previous(processed.value, filters.value), filters.value))
+  const hasComparablePeriod = computed(() => PeriodService.hasComparablePeriod(filters.value))
+
+  const years = computed(() =>
+    [...new Set(transactions.value.map((t) => new Date(t.date).getFullYear()))]
+      .sort((a, b) => b - a).map(String))
+
+  /** Loads a stored export and the rates its foreign amounts need. */
+  async function load(uploadId: string, label: string) {
+    loading.value = true
+    error.value = ''
+    try {
+      const { content } = await $fetch<{ content: string }>(`/api/uploads/${uploadId}`)
+      const parsed = TransactionParser.parse(content) as { transactions: Transaction[], error?: string }
+      if (parsed.error) {
+        error.value = parsed.error
+        return
+      }
+
+      transactions.value = parsed.transactions
+      sourceLabel.value = label
+      selectedCategories.value = new Set(parsed.transactions.map((t) => t.category))
+      year.value = 'all'
+      month.value = 'all'
+      rates.value = await fetchRates(parsed.transactions)
+    } catch (cause) {
+      console.error('Loading the export failed:', cause)
+      error.value = 'uploadError'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /**
+   * Only the months that hold a foreign amount are asked for, and a month that does not answer
+   * leaves its transactions unconverted rather than failing the whole load.
+   */
+  async function fetchRates(items: Transaction[]) {
+    const months = monthsNeeded(items, (t: Transaction) => CurrencyService.currencyOf(t))
+    if (!months.length) return {}
+
+    const answers = await Promise.all(months.map(async (yearMonth: string) => {
+      const [y, m] = yearMonth.split('-')
+      try {
+        return await $fetch(`/api/rates/${y}/${m}`)
+      } catch {
+        return null
+      }
+    }))
+
+    ratesAvailable.value = answers.some(Boolean)
+    return mergeRates({}, answers.filter(Boolean))
+  }
+
+  function clear() {
+    transactions.value = []
+    rates.value = {}
+    sourceLabel.value = ''
+    error.value = ''
+    selectedCategories.value = new Set()
+    year.value = 'all'
+    month.value = 'all'
+  }
+
+  return {
+    transactions,
+    sourceLabel,
+    loading,
+    error,
+    view,
+    currency,
+    year,
+    month,
+    years,
+    categories,
+    selectedCategories,
+    filters,
+    processed,
+    inPeriod,
+    inCategories,
+    filtered,
+    previousPeriod,
+    hasComparablePeriod,
+    missingRates,
+    ratesAvailable,
+    load,
+    clear,
+  }
+}
