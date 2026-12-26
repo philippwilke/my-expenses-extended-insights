@@ -180,6 +180,19 @@ cannot do this itself:
 3.  Optionally enable **Require branches to be up to date before merging** so a
     branch is re-tested against the latest `main`.
 
+## Backups
+
+The data directory (`.data` locally, `../data` on the server) holds the account and every
+stored export, and nothing else in the repository can reconstruct it.
+
+```bash
+npm run backup                    # writes backups/data-<timestamp>.tar.gz
+npm run restore backups/data-...tar.gz
+```
+
+Restore with the application stopped. `docs/deployment.md` covers the server, what the archive
+leaves out and why a copy belongs off the machine.
+
 ## Deployment
 
 A GitHub release tag `vX.Y.Z` is packaged and delivered to netcup through the

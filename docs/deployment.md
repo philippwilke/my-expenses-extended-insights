@@ -40,7 +40,11 @@ app/                     ← application root (Passenger), replaced by every del
 ├── nitro.json
 ├── public/              ← document root: built assets; _nuxt/.htaccess caches hashed files
 └── server/              ← the Nitro server, its node_modules included
-data/                    ← NUXT_DATA_DIR=../data: auth.json and uploads/
+data/                    ← NUXT_DATA_DIR=../data
+├── auth.json            ← the account: password hash, TOTP secret, passkeys, recovery codes
+├── rate-limits.json     ← failed sign-in counters, so a restart does not clear a block
+├── rates/               ← cached exchange rates, fetchable again
+└── uploads/             ← the stored exports and their metadata
 ```
 
 Nothing is installed on the server (its shell has no Node): the build carries its own
@@ -69,3 +73,24 @@ the password with its TOTP code remains the way back in.
 3. Scan the code that appears with an authenticator and confirm it. The account only becomes
    usable at that point.
 4. Register a passkey from inside the app, then drop `NUXT_SETUP_TOKEN` with a later release.
+
+## Backing the data up
+
+A delivery never touches the data directory, which also means a delivery never copies it. The
+account and the stored exports exist in exactly one place, and nothing in the repository can
+reconstruct them.
+
+```bash
+node scripts/backup-data.mjs ../data /somewhere/outside   # on the server, over SSH
+node scripts/restore-data.mjs <archive> ../data           # with the application stopped
+```
+
+The archive leaves out `rates/`, which can be fetched again, and `rate-limits.json`, which
+describes the last quarter of an hour. Restoring unpacks over what is there, so an export
+uploaded since survives; to get exactly the archive and nothing else, remove the directory
+first. `npm run backup` and `npm run restore` are the same two scripts against `.data`, for a
+local copy.
+
+Keep a copy off the server. A backup that lives beside the thing it is backing up survives a
+mistaken delivery, not a lost machine - and losing `auth.json` means losing the account itself,
+password, second factor and recovery codes together.
