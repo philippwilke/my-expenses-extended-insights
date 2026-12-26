@@ -12,7 +12,18 @@ const PAGE_SIZE = 100
 export default async function ({ page, server, check }) {
     const workDir = mkdtempSync(join(tmpdir(), 'mxi-large-'))
     const file = join(workDir, 'large-export.csv')
-    writeFileSync(file, largeExport(ROWS))
+    const exportCsv = largeExport(ROWS)
+    writeFileSync(file, exportCsv)
+
+    /**
+     * The generator books a share of the rows in JPY, and a test run has no exchange rate key,
+     * so those cannot be grouped and are left out of the grouped views. How many are left is
+     * counted off the export itself rather than off the page: the generator is seeded, so it is
+     * the same number on every run, and counting it here keeps the two independent.
+     */
+    const CURRENCY_COLUMN = 5
+    const groupable = exportCsv.split('\n').slice(1).filter(Boolean)
+        .filter((row) => row.split(',')[CURRENCY_COLUMN] === 'EUR').length
 
     try {
         await signIn(page, server)
@@ -27,8 +38,10 @@ export default async function ({ page, server, check }) {
         await page.click('[data-view="transactions"]')
         await page.waitForSelector('#tx-table')
 
-        check('the count reports every booking, filtered or not',
-            (await page.locator('#tx-count').innerText()).includes(String(ROWS)),
+        check('the export holds bookings that cannot be grouped, or the next check proves nothing',
+            groupable > 0 && groupable < ROWS, `${groupable} of ${ROWS} in the base currency`)
+        check('the count reports every groupable booking, filtered or not',
+            (await page.locator('#tx-count').innerText()).includes(String(groupable)),
             await page.locator('#tx-count').innerText())
 
         // Rendering all of them costs about a second and fills the document with tens of

@@ -29,20 +29,29 @@ export default async function ({ page, server, fixtures, check }) {
     await page.click('.picker-row')
     await page.waitForSelector('#dashboard-view')
 
-    // 19 bookings across 2024 and 2025: 10,620 in and 4,727.85 out, the last of which
-    // includes one booking of 1,200 JPY that no rate is available for in a test run.
+    // 19 bookings across 2024 and 2025. The export holds one booking of 1,200 JPY and a test
+    // run has no exchange rate key, so JPY cannot be grouped and is left out: the income is
+    // every EUR credit, 2,500 + 2,500 + 2,600 + 320 + 2,700 = 10,620, and the expenses are
+    // every EUR debit, 85.40 + 900 + 78.50 + 42.10 + 900 + 59 + 240 in 2024 and 95.75 + 82
+    // + 24 + 31.20 + 950 + 39.90 in 2025, so 2,305.00 + 1,222.85 = 3,527.85. The 1,200 JPY
+    // are not in it: added raw they would read as 1,200 EUR.
     const tiles = page.locator('.stat-tile .stat-value')
     check('income, expenses and the net are totalled over the whole export',
         close(await amountIn(tiles.nth(0)), 10620)
-        && close(await amountIn(tiles.nth(1)), 4727.85)
-        && close(await amountIn(tiles.nth(2)), 5892.15),
+        && close(await amountIn(tiles.nth(1)), 3527.85)
+        && close(await amountIn(tiles.nth(2)), 7092.15),
         `${await tiles.nth(0).innerText()} / ${await tiles.nth(1).innerText()} / ${await tiles.nth(2).innerText()}`)
 
-    check('a figure that rests on a missing rate says so, counting rates and not bookings',
-        (await page.locator('#missing-rates-warning').innerText()).includes('1'),
-        await page.locator('#missing-rates-warning').innerText())
-    check('the booking itself is flagged in the list too',
-        (await page.locator('.rate-missing').count()) >= 0)
+    // State three of the brief: no rate at all, so the currency is out and always said so.
+    const excluded = page.locator('#excluded-currency-notice')
+    check('a currency without any rate is named as excluded, with its own bookings and sum',
+        (await excluded.count()) === 1
+        && (await excluded.innerText()).includes('JPY')
+        && /1[.,]200/.test(await excluded.innerText()),
+        await excluded.innerText())
+    check('and nothing is marked as merely approximated while it is excluded',
+        (await page.locator('#approximate-rates-notice').count()) === 0
+        && (await page.locator('.rate-approximate').count()) === 0)
 
     check('the source the figures came from is named',
         (await page.locator('.source-note').innerText()).includes('my-expenses'))
@@ -60,8 +69,9 @@ export default async function ({ page, server, fixtures, check }) {
         const tile = document.querySelector('.stat-tile .stat-value')
         return tile && !/10.620/.test(tile.textContent)
     })
+    // 2024 alone: 2,500 + 2,500 + 2,600 + 320 in, and the seven EUR debits above, 2,305.00 out.
     check('picking a year narrows every figure to it',
-        close(await amountIn(tiles.nth(0)), 7920) && close(await amountIn(tiles.nth(1)), 3505),
+        close(await amountIn(tiles.nth(0)), 7920) && close(await amountIn(tiles.nth(1)), 2305),
         `${await tiles.nth(0).innerText()} / ${await tiles.nth(1).innerText()}`)
 
     await page.selectOption('#year-select', 'all')
@@ -69,23 +79,33 @@ export default async function ({ page, server, fixtures, check }) {
     // --- Transactions ------------------------------------------------------
     await page.click('[data-view="transactions"]')
     await page.waitForSelector('#tx-table')
-    check('every booking is listed', (await page.locator('#transactions-table-body tr').count()) === 19,
+    check('every groupable booking is listed - 19 in the export less the one in JPY',
+        (await page.locator('#transactions-table-body tr').count()) === 18,
         String(await page.locator('#transactions-table-body tr').count()))
     check('the count says how many are shown',
-        (await page.locator('#tx-count').innerText()).includes('19'),
+        (await page.locator('#tx-count').innerText()).includes('18'),
         await page.locator('#tx-count').innerText())
 
     await page.fill('#transaction-search', 'wohnen')
     await page.waitForFunction(() => document.querySelectorAll('#transactions-table-body tr').length === 5)
     check('the search matches what the row shows', true)
     await page.fill('#transaction-search', '')
-    await page.waitForFunction(() => document.querySelectorAll('#transactions-table-body tr').length === 19)
+    await page.waitForFunction(() => document.querySelectorAll('#transactions-table-body tr').length === 18)
 
     await page.click('.tx-sort[data-sort="amount"]')
     const first = await amountIn(page.locator('#transactions-table-body tr').first().locator('td').nth(3))
     await page.click('.tx-sort[data-sort="amount"]')
     const reversed = await amountIn(page.locator('#transactions-table-body tr').first().locator('td').nth(3))
     check('a column sorts both ways', first !== reversed, `${first} vs ${reversed}`)
+
+    await page.selectOption('#currency-select', 'JPY_ONLY')
+    await page.waitForFunction(() => document.querySelectorAll('#transactions-table-body tr').length === 1)
+    check('separated by currency, the same booking is listed with nothing converted',
+        (await amountIn(page.locator('#transactions-table-body tr').first().locator('td').nth(3))) === 1200
+        && (await page.locator('#excluded-currency-notice').count()) === 0,
+        await page.locator('#transactions-table-body tr').first().locator('td').nth(3).innerText())
+    await page.selectOption('#currency-select', 'EUR_CONVERTED')
+    await page.waitForFunction(() => document.querySelectorAll('#transactions-table-body tr').length === 18)
 
     // --- Cashflow ----------------------------------------------------------
     await page.click('[data-view="cashflow"]')
@@ -122,6 +142,8 @@ export default async function ({ page, server, fixtures, check }) {
     await page.waitForSelector('#category-timeline-chart canvas')
     check('both timeline charts are drawn',
         (await page.locator('.chart-frame canvas').count()) === 2)
+    check('the currency switch is reachable from the timeline, whose sums it governs',
+        (await page.locator('#currency-filter').count()) === 1)
     await page.selectOption('#timeline-mode-select', 'cumulative')
     await page.selectOption('#timeframe-select', 'max')
     check('the timeline survives a change of timeframe and mode',
@@ -198,6 +220,62 @@ export default async function ({ page, server, fixtures, check }) {
     await page.keyboard.press('Escape')
     await page.waitForSelector('#category-list-container', { state: 'detached' })
     check('Escape closes the category panel', true)
+
+    // --- Rates that do exist -----------------------------------------------
+    // A test run has no rate key, so the two remaining states are posed by answering the rate
+    // API from here. The JPY booking is of 12.02.24; the months fetched around it are
+    // 2024-01, 2024-02 and 2024-03, and which of them answers decides how far the only rate
+    // on offer lies from the booking.
+    const answerRatesFor = async (month, day) => {
+        await page.unroute('**/api/rates/**')
+        await page.route('**/api/rates/**', (route) => {
+            if (!route.request().url().endsWith(`/2024/${month}`)) {
+                return route.fulfill({ status: 503, body: 'no rates' })
+            }
+            return route.fulfill({
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    metadata: { year: '2024', month },
+                    days: { [day]: { rates: { JPY: 160 } } },
+                }),
+            })
+        })
+        await page.click('#reset-upload-btn')
+        await page.waitForSelector('#upload-section')
+        await page.click('.picker-row')
+        await page.waitForSelector('#dashboard-view')
+    }
+
+    // State one: a rate published on the booking's own day, 160 JPY to the EUR, so the
+    // 1,200 JPY are 7.50 EUR and the expenses read 3,527.85 + 7.50 = 3,535.35.
+    await answerRatesFor('02', '12')
+    await page.waitForFunction(() => document.querySelectorAll('#excluded-currency-notice').length === 0)
+    check('a rate on the booking\'s own day converts it into the grouped total, unmarked',
+        close(await amountIn(tiles.nth(1)), 3535.35)
+        && (await page.locator('#approximate-rates-notice').count()) === 0
+        && (await page.locator('.rate-approximate').count()) === 0,
+        await tiles.nth(1).innerText())
+
+    // State two: the same rate, but published on 31.03.24 - 48 days from 12.02.24, past the
+    // 30-day limit. The amount is converted all the same, so the total is the one above.
+    await answerRatesFor('03', '31')
+    await page.waitForSelector('#approximate-rates-notice')
+    check('a rate further away than the limit still converts, and the total is marked',
+        close(await amountIn(tiles.nth(1)), 3535.35)
+        && (await page.locator('#excluded-currency-notice').count()) === 0
+        && (await page.locator('.stat-tile .rate-approximate').count()) > 0,
+        await tiles.nth(1).innerText())
+
+    await page.click('#approximate-rates-toggle')
+    await page.waitForSelector('#approximate-rates-list tbody tr')
+    const listed = page.locator('#approximate-rates-list tbody tr')
+    check('and which booking it was, with the rate used and its distance, can be read off',
+        (await listed.count()) === 1
+        && (await listed.first().innerText()).includes('Onigiri')
+        && /48/.test(await listed.first().innerText()),
+        await listed.first().innerText())
+
+    await page.unroute('**/api/rates/**')
 
     // --- Starting over -----------------------------------------------------
     await page.click('#reset-upload-btn')

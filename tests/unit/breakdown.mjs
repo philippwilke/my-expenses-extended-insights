@@ -1,8 +1,9 @@
 import { BreakdownService } from '../../shared/analysis/BreakdownService.js';
-import { CurrencyService } from '../../shared/analysis/CurrencyService.js';
+import { APPROXIMATION_LIMIT_DAYS, CurrencyService } from '../../shared/analysis/CurrencyService.js';
 import { FilterService } from '../../shared/analysis/FilterService.js';
 import { PeriodService } from '../../shared/analysis/PeriodService.js';
 import { TransactionParser } from '../../shared/analysis/TransactionParser.js';
+import { monthsNeeded, nearestRate, rateIndex } from '../../shared/analysis/rates.js';
 
 const tx = (path, amount, type = 'expense', date = '2024-02-15T12:00:00.000Z') =>
     ({ categoryPath: path, category: path[0], displayAmount: amount, amount, type, date, currency: 'EUR' });
@@ -56,27 +57,103 @@ export default function ({ check }) {
         { amount: 1200, currency: 'JPY', type: 'expense', category: 'B', date: '2024-02-12T12:00:00.000Z' },
         { amount: 900, currency: 'JPY', type: 'expense', category: 'B', date: '2024-02-13T12:00:00.000Z' }
     ];
-    const rate = (date, currency) => (currency === 'JPY' ? 160 : 1);
 
-    const converted = CurrencyService.process(mixed, 'EUR_CONVERTED', rate);
-    check('converted mode converts every row and reports no gap',
-        converted.transactions.length === 3 &&
-        Math.abs(converted.transactions[1].displayAmount - 7.5) < 1e-9 &&
-        converted.missingRates === 0,
-        converted.transactions.map(t => t.displayAmount.toFixed(2)).join(', '));
+    /** A rate table stands in as a lookup, so each of the three states can be posed on its own. */
+    const yen = (distanceDays, rateDate = '2024-02-12T00:00:00.000Z') => (date, currency) =>
+        (currency === 'JPY' ? { rate: 160, rateDate, distanceDays } : { rate: 1, rateDate: null, distanceDays: 0 });
 
-    const only = CurrencyService.process(mixed, 'JPY_ONLY', rate);
-    check('"only" mode keeps natively booked rows and does not convert them',
-        only.transactions.length === 2 && only.transactions[0].displayAmount === 1200);
+    // State one: a rate is there and it is close enough.
+    const grouped = CurrencyService.process(mixed, 'EUR_CONVERTED', yen(3));
+    check('a rate within the limit converts and says nothing',
+        grouped.transactions.length === 3
+        // 1200 JPY at 160 JPY per EUR is 7.50 EUR, 900 JPY is 5.625 EUR.
+        && Math.abs(grouped.transactions[1].displayAmount - 7.5) < 1e-9
+        && Math.abs(grouped.transactions[2].displayAmount - 5.625) < 1e-9
+        && grouped.transactions.every(t => t.rateApproximate === false)
+        && grouped.approximated.length === 0
+        && grouped.excluded.length === 0,
+        grouped.transactions.map(t => t.displayAmount.toFixed(3)).join(', '));
 
-    // EUR is the API's base currency, so it always resolves; only JPY is missing.
-    const baseOnly = (date, currency) => (currency === 'EUR' ? 1 : null);
-    const noRates = CurrencyService.process(mixed, 'EUR_CONVERTED', baseOnly);
-    check('missing rates are counted per day and currency, not per row',
-        noRates.missingRates === 2 && noRates.transactions.filter(t => t.rateMissing).length === 2,
-        `${noRates.missingRates} rates for 2 rows on 2 days`);
-    check('a row that needs no conversion is never counted as missing',
-        noRates.transactions.find(t => t.currency === 'EUR').rateMissing === false);
+    // State two: the only rate on offer lies further away than the limit allows.
+    const far = APPROXIMATION_LIMIT_DAYS + 15;
+    const approximate = CurrencyService.process(mixed, 'EUR_CONVERTED', yen(far));
+    check('a rate beyond the limit still converts, but counts as approximated',
+        approximate.transactions.length === 3
+        && Math.abs(approximate.transactions[1].displayAmount - 7.5) < 1e-9
+        && approximate.transactions.filter(t => t.rateApproximate).length === 2
+        && approximate.transactions.find(t => t.currency === 'EUR').rateApproximate === false
+        && approximate.excluded.length === 0,
+        `${approximate.transactions.filter(t => t.rateApproximate).length} of 3 approximated`);
+    check('exactly at the limit nothing is approximated yet, one day past it everything is',
+        CurrencyService.process(mixed, 'EUR_CONVERTED', yen(APPROXIMATION_LIMIT_DAYS))
+            .approximated.length === 0
+        && CurrencyService.process(mixed, 'EUR_CONVERTED', yen(APPROXIMATION_LIMIT_DAYS + 1))
+            .approximated.length === 2);
+
+    // Point four of the brief: which booking, which rate, how far away, all inspectable.
+    check('every approximated booking is listed with its rate and its distance',
+        approximate.approximated.length === 2
+        && approximate.approximated.every(row =>
+            row.currency === 'JPY'
+            && row.rateDistanceDays === far
+            && row.rateDate === '2024-02-12T00:00:00.000Z'
+            && typeof row.amount === 'number'),
+        approximate.approximated.map(row => `${row.amount} ${row.currency} @${row.rateDistanceDays}d`).join(', '));
+
+    // State three: the currency has no rate at all and cannot be grouped.
+    const baseOnly = (date, currency) => (currency === 'EUR' ? { rate: 1, rateDate: null, distanceDays: 0 } : null);
+    const withoutRates = CurrencyService.process(mixed, 'EUR_CONVERTED', baseOnly);
+    check('a currency without any rate is left out of the grouped figures entirely',
+        withoutRates.transactions.length === 1
+        && withoutRates.transactions[0].currency === 'EUR'
+        // The total must be the 100 EUR alone, never 100 + 2100 raw yen.
+        && BreakdownService.totals(withoutRates.transactions).expense === 100,
+        `${withoutRates.transactions.length} rows, ${BreakdownService.totals(withoutRates.transactions).expense} total`);
+    check('and is named with how much it would have contributed, in its own currency',
+        withoutRates.excluded.length === 1
+        && withoutRates.excluded[0].currency === 'JPY'
+        && withoutRates.excluded[0].count === 2
+        && withoutRates.excluded[0].amount === 2100
+        && withoutRates.approximated.length === 0,
+        JSON.stringify(withoutRates.excluded));
+
+    const only = CurrencyService.process(mixed, 'JPY_ONLY', baseOnly);
+    check('separated mode keeps natively booked rows, converts nothing and excludes nothing',
+        only.transactions.length === 2
+        && only.transactions[0].displayAmount === 1200
+        && only.excluded.length === 0
+        && only.approximated.length === 0);
+
+    // --- Rate lookup ------------------------------------------------------
+    const table = {
+        2024: {
+            '02': { 28: { JPY: 160 } },
+            '04': { 15: { JPY: 170 } }
+        }
+    };
+    const index = rateIndex(table);
+
+    const across = nearestRate(index, '2024-03-01T12:00:00.000Z', 'JPY');
+    check('the closest rate may come from a neighbouring month, not the booking\'s own',
+        across.rate === 160 && across.distanceDays === 2,
+        `${across?.rate} at ${across?.distanceDays} days`);
+    check('and the distance is counted in whole days to the day the rate was published',
+        nearestRate(index, '2024-04-01T12:00:00.000Z', 'JPY').distanceDays === 14,
+        String(nearestRate(index, '2024-04-01T12:00:00.000Z', 'JPY').distanceDays));
+    check('the base currency needs no lookup and is never approximated',
+        nearestRate(index, '2024-03-01T12:00:00.000Z', 'EUR').rate === 1
+        && nearestRate(index, '2024-03-01T12:00:00.000Z', 'EUR').distanceDays === 0);
+    check('a currency the table never mentions has no closest rate at all',
+        nearestRate(index, '2024-03-01T12:00:00.000Z', 'USD') === null);
+
+    // A rate within the limit can only lie in those three months, so all three are fetched.
+    check('the months fetched surround each foreign booking',
+        monthsNeeded(
+            [{ currency: 'JPY', date: '2024-01-15T12:00:00.000Z' }],
+            (t) => t.currency,
+        ).join(' ') === '2023-12 2024-01 2024-02');
+    check('and a booking in the base currency needs no month at all',
+        monthsNeeded([{ currency: 'EUR', date: '2024-01-15T12:00:00.000Z' }], (t) => t.currency).length === 0);
 
     // --- Filters ----------------------------------------------------------
     const dated = [
