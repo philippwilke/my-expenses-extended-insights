@@ -13,7 +13,7 @@ import { createReporter } from './support/report.mjs';
 const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
 const SITE_DIR = resolve(TESTS_DIR, '../public_www');
 
-const BROWSER_SPECS = ['dashboard', 'insights', 'cashflow', 'filters', 'statement-parser', 'preferences'];
+const BROWSER_SPECS = ['dashboard', 'insights', 'cashflow', 'filters', 'preferences'];
 
 // Pure modules are checked in node: no browser, no server, milliseconds.
 const UNIT_SPECS = ['parsers', 'breakdown'];
@@ -23,7 +23,7 @@ const UNIT_SPECS = ['parsers', 'breakdown'];
 const API_SPECS = ['auth', 'uploads'];
 
 // Pages of the application, driven in a browser against that same server.
-const APP_SPECS = ['account', 'differ'];
+const APP_SPECS = ['account', 'differ', 'statement'];
 
 /**
  * Class-based visibility only behaves like production when the real utility CSS
@@ -66,7 +66,6 @@ async function launchBrowser() {
 
 const pagesToCheck = [
     `${SITE_DIR}/insights/index.html`,
-    `${SITE_DIR}/statement-parser/index.html`
 ];
 await assertPinnedVersions(pagesToCheck);
 

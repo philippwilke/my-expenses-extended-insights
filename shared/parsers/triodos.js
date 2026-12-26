@@ -1,4 +1,4 @@
-import { formatToGermanDate, parseGermanDate } from '../format.js';
+import { formatToGermanDate, parseGermanDate } from './format.js';
 
 export function parseTriodosStatement(text, accountType) {
     const bankName = `Triodos Bank (${accountType})`;

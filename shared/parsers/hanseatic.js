@@ -1,4 +1,4 @@
-import { parseGermanDate } from '../format.js';
+import { parseGermanDate } from './format.js';
 
 export function parseHanseaticBankStatement(text) {
     const bankName = "Hanseatic Bank";

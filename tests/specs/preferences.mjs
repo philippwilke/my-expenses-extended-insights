@@ -1,6 +1,5 @@
 const TOOLS = [
     ['insights', '/insights/index.html', '[data-i18n-key="uploadCsvTitle"]', 'ステップ2：取引をアップロード', '#lang-switcher'],
-    ['statement-parser', '/statement-parser/index.html', '[data-i18n-key="mainTitle"]', '明細パーサー', '#lang-switcher'],
 ];
 
 export default async function ({ page, base, check }) {

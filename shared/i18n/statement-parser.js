@@ -1,4 +1,5 @@
-export const translations = {
+/** @type {import("../i18n").TranslationPack} */
+export const STATEMENT_TRANSLATIONS = {
     de: {
         pageTitle: "Statement Parser - My Expenses - Erweiterte Einblicke",
         loadingMessage: "PDF wird verarbeitet...",

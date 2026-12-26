@@ -14,13 +14,6 @@ const LIBRARIES = [
         // The version the pages pin, asserted against the markup below.
         version: '4.4.2',
         referencedAs: /chart\.js@([\d.]+)/
-    },
-    {
-        name: 'pdfjs-dist',
-        pattern: '**/pdf.min.mjs',
-        file: 'pdfjs-dist/build/pdf.min.mjs',
-        version: '4.3.136',
-        referencedAs: /pdf\.js\/([\d.]+)\/pdf\.min\.mjs/
     }
 ];
 
@@ -56,11 +49,6 @@ export async function stubCdns(page, { tailwindCss }) {
         const body = await readFile(new URL(file, MODULES), 'utf8');
         await page.route(pattern, route => route.fulfill({ contentType: 'application/javascript', body }));
     }
-
-    await page.route('**/pdf.worker.min.mjs', async route => route.fulfill({
-        contentType: 'application/javascript',
-        body: await readFile(new URL('pdfjs-dist/build/pdf.worker.min.mjs', MODULES), 'utf8')
-    }));
 
     await page.route('**/chartjs-adapter-date-fns**', route =>
         route.fulfill({ contentType: 'application/javascript', body: '' }));

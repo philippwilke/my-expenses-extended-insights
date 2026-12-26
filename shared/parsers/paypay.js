@@ -1,4 +1,4 @@
-import { formatToGermanDate, parseGermanDate, parsePayPayDate } from '../format.js';
+import { formatToGermanDate, parseGermanDate, parsePayPayDate } from './format.js';
 
 export function parsePayPayStatement(csvText) {
     const bankName = "PayPay";
