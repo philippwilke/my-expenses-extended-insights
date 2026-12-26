@@ -1,3 +1,5 @@
+import type { H3Event } from 'h3'
+
 interface Attempt {
   count: number
   firstAt: number
@@ -7,7 +9,19 @@ interface Attempt {
 const WINDOW_MS = 15 * 60 * 1000
 const BLOCK_MS = 15 * 60 * 1000
 
+/**
+ * The two setup routes share one bucket: both check the same setup token, so their attempts
+ * belong together. Lower than the sign-in's allowance, because setup is run once by someone
+ * who has the token in front of them.
+ */
+export const SETUP_ATTEMPT_LIMIT = 5
+
 const limitsPath = () => dataPath('rate-limits.json')
+
+/** One bucket per source address, so one caller's failures never slow another one down. */
+export function rateLimitKey(event: H3Event, scope: string): string {
+  return `${scope}:${getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'}`
+}
 
 /**
  * Kept on disk rather than in the process: a restart used to clear every block, which is

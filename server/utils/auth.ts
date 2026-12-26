@@ -182,3 +182,14 @@ export function verifyTotp(
   if (lastUsedStep !== undefined && step <= lastUsedStep) return { valid: false }
   return { valid: true, step }
 }
+
+/**
+ * Compares an offered secret against the expected one without the time taken revealing how
+ * many leading characters matched. Both sides are digested first, so values of differing
+ * length stay comparable - timingSafeEqual itself rejects those outright, and guarding it
+ * with a length check would leak the length.
+ */
+export function secretsMatch(offered: string, expected: string): boolean {
+  const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest()
+  return timingSafeEqual(digest(offered), digest(expected))
+}

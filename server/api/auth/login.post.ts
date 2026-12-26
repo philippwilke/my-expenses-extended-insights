@@ -6,7 +6,7 @@
 export default defineEventHandler(async (event) => {
   const body = await readBody<{ password?: string; code?: string; recoveryCode?: string }>(event)
   const auth = await requireAuthState()
-  const key = `login:${getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'}`
+  const key = rateLimitKey(event, 'login')
 
   await checkRateLimit(key, 10)
 

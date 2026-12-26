@@ -5,6 +5,7 @@
 export default defineEventHandler(async (event) => {
   const { setupToken } = useRuntimeConfig()
   const body = await readBody<{ token?: string; password?: string }>(event)
+  const key = rateLimitKey(event, 'setup')
 
   if (!setupToken) {
     throw createError({ statusCode: 403, statusMessage: 'Setup is closed' })
@@ -12,7 +13,11 @@ export default defineEventHandler(async (event) => {
   if (await isSetUp()) {
     throw createError({ statusCode: 409, statusMessage: 'The account is already set up' })
   }
-  if (body.token !== setupToken) {
+
+  await checkRateLimit(key, SETUP_ATTEMPT_LIMIT)
+
+  if (!secretsMatch(body.token ?? '', setupToken)) {
+    await recordFailure(key)
     throw createError({ statusCode: 403, statusMessage: 'Wrong setup token' })
   }
   if (!body.password || body.password.length < MIN_PASSWORD_LENGTH) {
@@ -21,6 +26,10 @@ export default defineEventHandler(async (event) => {
       statusMessage: `The password needs at least ${MIN_PASSWORD_LENGTH} characters`,
     })
   }
+
+  // Cleared only once the token has been shown to be right, so a rejected password does not
+  // wipe the count a guesser has built up.
+  await clearRateLimit(key)
 
   const secret = createTotpSecret()
   await writeAuthState({
