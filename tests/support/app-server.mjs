@@ -23,19 +23,36 @@ export async function startAppServer({ setupToken = 'test-setup-token', dataDir:
 
     // A directory handed in belongs to the caller, who also clears it.
     const dataDir = reuse ?? mkdtempSync(join(tmpdir(), 'mxi-data-'))
-    const port = 3200 + Math.floor(Math.random() * 300)
 
     const child = spawn('node', ['.output/server/index.mjs'], {
         cwd: ROOT,
         stdio: 'pipe',
         env: {
             ...process.env,
-            PORT: String(port),
+            // The operating system picks the port and the server reports it back. Picking one
+            // here meant a stale server from an earlier spec could still hold it, and the
+            // readiness check would then answer from that server's data instead of this one's.
+            PORT: '0',
             NUXT_DATA_DIR: dataDir,
             NUXT_SESSION_PASSWORD: randomBytes(32).toString('base64url'),
             NUXT_SESSION_COOKIE_SECURE: 'false',
             NUXT_SETUP_TOKEN: setupToken,
         },
+    })
+
+    const port = await new Promise((resolve, reject) => {
+        let output = ''
+        const timer = setTimeout(
+            () => reject(new Error('The app server did not report a port in time')),
+            READY_TIMEOUT_MS)
+
+        child.stdout.on('data', (chunk) => {
+            output += chunk
+            const match = output.match(/Listening on https?:\/\/[^:]+:(\d+)/)
+            if (!match) return
+            clearTimeout(timer)
+            resolve(Number(match[1]))
+        })
     })
 
     // localhost, not 127.0.0.1: WebAuthn derives its relying party from the hostname, and an
@@ -57,7 +74,13 @@ export async function startAppServer({ setupToken = 'test-setup-token', dataDir:
         setupToken,
         /** `keepData` leaves the directory behind, for a spec that restarts against it. */
         async stop({ keepData = false } = {}) {
-            child.kill()
+            // Waited for, so a spec that starts the next server cannot race a dying one.
+            // A second stop is a no-op: the exit event has already been and gone.
+            if (child.exitCode === null && child.signalCode === null) {
+                const exited = new Promise((resolve) => child.once('exit', resolve))
+                child.kill()
+                await exited
+            }
             if (!reuse && !keepData) rmSync(dataDir, { recursive: true, force: true })
         },
     }
