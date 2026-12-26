@@ -138,8 +138,13 @@ npm run dev
 ```
 
 The development server needs `NUXT_SESSION_PASSWORD` (32 characters or more) and
-`NUXT_SETUP_TOKEN`; see `deploy/dev.env` for the full list. Data is written to
-`.data/` unless `NUXT_DATA_DIR` says otherwise.
+`NUXT_SETUP_TOKEN`; see `deploy/dev.env` for the full list. Data is written to `.data/` unless
+`NUXT_DATA_DIR` says otherwise.
+
+Passkeys work locally without `NUXT_WEBAUTHN_ORIGIN`: the server pins the origin itself rather
+than trusting the request, and falls back to `http://localhost:3000`, or to `PORT` where that
+is set. Serving on another port (`nuxt dev --port` does not reach the server) or another host
+means setting `NUXT_WEBAUTHN_ORIGIN`.
 
 ## Tests and linting
 

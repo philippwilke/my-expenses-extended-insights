@@ -55,10 +55,30 @@ export async function takeChallenge(id: string): Promise<string> {
   return entry.challenge
 }
 
-/** The relying party is the site itself; behind a proxy, `NUXT_WEBAUTHN_ORIGIN` pins it. */
+/**
+ * The relying party is the site itself, and the server alone decides which one it is: W3C
+ * WebAuthn Level 2 §13.4.1 puts that decision server-side. Reading it from `Host` or
+ * `X-Forwarded-Host` would hand the caller the id a passkey gets bound to wherever a proxy
+ * does not normalise those headers, so `NUXT_WEBAUTHN_ORIGIN` pins it everywhere it is set.
+ *
+ * Without it, the origin is loopback on the port this process itself listens on - taken from
+ * the accepting socket, not from the request - which keeps `npm run dev` usable without any
+ * setting and cannot stand in for a public address.
+ */
 export function relyingParty(event: H3Event): { id: string; origin: string; name: string } {
   const configured = useRuntimeConfig().webauthnOrigin
-  const origin =
-    configured || getRequestURL(event, { xForwardedHost: true, xForwardedProto: true }).origin
+  const origin = configured || `http://localhost:${localPort(event)}`
   return { id: new URL(origin).hostname, origin, name: 'My Expenses Insights' }
+}
+
+/**
+ * The port this process serves, for the unpinned case alone. `PORT` comes first and the
+ * accepting socket second: `npm run dev` runs Nitro behind a unix socket, which has no port
+ * of its own, while the built server is started with `PORT=0` in the tests and only the socket
+ * knows what the operating system then picked. 3000 is Nuxt's own development default.
+ */
+function localPort(event: H3Event): number {
+  const fromEnvironment = Number(process.env.PORT)
+  if (Number.isInteger(fromEnvironment) && fromEnvironment > 0) return fromEnvironment
+  return event.node.req.socket.localPort ?? 3000
 }

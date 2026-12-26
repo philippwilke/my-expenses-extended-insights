@@ -65,7 +65,9 @@ Both stages need these, as repository secrets and variables:
 
 **Passkeys are bound to the origin.** `NUXT_WEBAUTHN_ORIGIN` follows `DEV_URL` /
 `PRODUCTION_URL`; changing a stage's address invalidates the passkeys registered there, and
-the password with its TOTP code remains the way back in.
+the password with its TOTP code remains the way back in. The server never reads the origin
+from `Host` or `X-Forwarded-Host`, so a stage without the setting falls back to loopback and
+passkeys simply stop working there - the setting is not optional on a public address.
 
 ## Setting the account up, once
 

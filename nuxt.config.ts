@@ -21,7 +21,8 @@ export default defineNuxtConfig({
     sessionCookieSecure: true,
     /** Allows the one-time account setup while set; remove it afterwards. */
     setupToken: '',
-    /** The public origin passkeys are bound to, when a proxy hides it (e.g. https://example.com). */
+    /** The public origin passkeys are bound to (e.g. https://example.com). Required on every
+     *  stage: unset, passkeys fall back to loopback, which no browser reaches from outside. */
     webauthnOrigin: '',
     /** Converted amounts come from this service. The browser used to carry the key in its
      *  own source; it stays on the server now, and past months are cached beside the data. */
