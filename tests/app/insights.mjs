@@ -169,6 +169,36 @@ export default async function ({ page, server, fixtures, check }) {
     check('selecting them all brings the figures back',
         close(await amountIn(tiles.nth(0)), 10620), await tiles.nth(0).innerText())
 
+    // --- Keyboard ----------------------------------------------------------
+    await page.keyboard.press('3')
+    await page.waitForSelector('#category-timeline-chart canvas')
+    check('a digit switches view without reaching for the mouse', true)
+
+    await page.keyboard.press('/')
+    await page.waitForSelector('#tx-table')
+    check('a slash jumps to the transaction search',
+        await page.evaluate(() => document.activeElement?.id) === 'transaction-search',
+        await page.evaluate(() => document.activeElement?.id))
+
+    // A shortcut must not eat what someone is typing into a field.
+    await page.keyboard.type('1')
+    check('and a digit typed into the search stays in the search',
+        (await page.locator('#transaction-search').inputValue()) === '1'
+        && (await page.locator('#tx-table').count()) === 1,
+        await page.locator('#transaction-search').inputValue())
+
+    // The field keeps focus after filling it, and the shortcut is rightly ignored there.
+    await page.fill('#transaction-search', '')
+    await page.click('h1')
+    await page.keyboard.press('1')
+    await page.waitForSelector('#dashboard-view')
+
+    // The category panel is still open from the checks above.
+    await page.waitForSelector('#category-list-container')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#category-list-container', { state: 'detached' })
+    check('Escape closes the category panel', true)
+
     // --- Starting over -----------------------------------------------------
     await page.click('#reset-upload-btn')
     await page.waitForSelector('#upload-section')

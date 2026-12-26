@@ -17,7 +17,7 @@ const UNIT_SPECS = ['parsers', 'breakdown', 'timeline', 'comparison', 'i18n'];
 const API_SPECS = ['auth', 'uploads', 'limits'];
 
 // Pages of the application, driven in a browser against that same server.
-const APP_SPECS = ['account', 'konto', 'differ', 'statement', 'insights', 'scale'];
+const APP_SPECS = ['account', 'konto', 'differ', 'statement', 'insights', 'scale', 'phone'];
 
 /** Playwright's own error points at a download command; this says which one and why. */
 async function launchBrowser() {

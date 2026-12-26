@@ -57,6 +57,43 @@ function toggleCategory(category: string) {
 }
 
 const allSelected = computed(() => selectedCategories.value.size === categories.value.length)
+
+/**
+ * Switching view, searching and closing the category panel without reaching for the mouse.
+ * A shortcut that would overwrite what someone is typing is ignored while a field has focus,
+ * except Escape, which has to work everywhere.
+ */
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    categoriesOpen.value = false
+    return
+  }
+
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+
+  const target = event.target as HTMLElement | null
+  const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement
+    || target instanceof HTMLTextAreaElement
+  if (typing) return
+
+  if (!transactions.value.length) return
+
+  const digit = Number(event.key)
+  if (digit >= 1 && digit <= VIEWS.length) {
+    view.value = VIEWS[digit - 1]!
+    event.preventDefault()
+    return
+  }
+
+  if (event.key === '/') {
+    view.value = 'transactions'
+    event.preventDefault()
+    nextTick(() => document.querySelector<HTMLInputElement>('#transaction-search')?.focus())
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -94,6 +131,8 @@ const allSelected = computed(() => selectedCategories.value.size === categories.
             class="view-btn"
             :data-view="name"
             :aria-pressed="view === name"
+            :aria-keyshortcuts="String(VIEWS.indexOf(name) + 1)"
+            :title="format('viewShortcut', { key: VIEWS.indexOf(name) + 1 })"
             @click="view = name"
           >
             {{ t(`view${name.charAt(0).toUpperCase()}${name.slice(1)}`) }}
