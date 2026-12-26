@@ -2,7 +2,7 @@ import { CurrencyService } from '#shared/analysis/CurrencyService.js'
 import { FilterService } from '#shared/analysis/FilterService.js'
 import { PeriodService } from '#shared/analysis/PeriodService.js'
 import { TransactionParser } from '#shared/analysis/TransactionParser.js'
-import { mergeRates, monthsNeeded, rateFor } from '#shared/analysis/rates.js'
+import { mergeRates, monthsNeeded, nearestRate, rateIndex } from '#shared/analysis/rates.js'
 
 export interface Transaction {
   date: string
@@ -13,7 +13,24 @@ export interface Transaction {
   amount: number
   currency: string
   displayAmount?: number
-  rateMissing?: boolean
+  /** Converted with a rate further from the booking than the approximation limit. */
+  rateApproximate?: boolean
+  rateDistanceDays?: number
+  /** The day the rate used was published; null when none was needed. */
+  rateDate?: string | null
+}
+
+/** A currency that cannot be grouped at all, with what it would have contributed. */
+export interface ExcludedCurrency {
+  currency: string
+  count: number
+  amount: number
+}
+
+interface CurrencyRun {
+  transactions: Transaction[]
+  approximated: Transaction[]
+  excluded: ExcludedCurrency[]
 }
 
 export type CurrencyMode = 'EUR_CONVERTED' | 'EUR_ONLY' | 'JPY_CONVERTED' | 'JPY_ONLY'
@@ -57,15 +74,24 @@ export function useInsights() {
   const categories = computed(() =>
     [...new Set(transactions.value.map((t) => t.category))].sort())
 
+  // Indexed once per rate table rather than per transaction: a large export looks every row
+  // up, and the table it searches is the same one every time.
+  const ratesByCurrency = computed(() => rateIndex(rates.value))
+
   const converted = computed(() =>
     CurrencyService.process(
       transactions.value,
       currency.value,
-      (date: string, code: string) => rateFor(rates.value, date, code),
-    ) as { transactions: Transaction[], missingRates: number })
+      (date: string, code: string) => nearestRate(ratesByCurrency.value, date, code),
+    ) as CurrencyRun)
 
   const processed = computed(() => converted.value.transactions)
-  const missingRates = computed(() => converted.value.missingRates)
+
+  /** Rows whose conversion had to reach beyond the approximation limit, so sums can say so. */
+  const approximated = computed(() => converted.value.approximated)
+
+  /** Currencies left out of the grouped figures entirely, for the notice that must always show. */
+  const excludedCurrencies = computed(() => converted.value.excluded)
 
   const inPeriod = computed(() => FilterService.byPeriod(processed.value, filters.value))
   const inCategories = computed(() => FilterService.byCategory(processed.value, filters.value))
@@ -106,8 +132,9 @@ export function useInsights() {
   }
 
   /**
-   * Only the months that hold a foreign amount are asked for, and a month that does not answer
-   * leaves its transactions unconverted rather than failing the whole load.
+   * Only the months around a foreign amount are asked for, and a month that does not answer
+   * is simply absent from the table rather than failing the whole load - the closest rate that
+   * did arrive then stands in, and `CurrencyService` says how far away it was.
    */
   async function fetchRates(items: Transaction[]) {
     const months = monthsNeeded(items, (t: Transaction) => CurrencyService.currencyOf(t))
@@ -165,7 +192,8 @@ export function useInsights() {
     filtered,
     previousPeriod,
     hasComparablePeriod,
-    missingRates,
+    approximated,
+    excludedCurrencies,
     ratesAvailable,
     load,
     clear,
