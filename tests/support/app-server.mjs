@@ -15,13 +15,14 @@ let built = false
  * Builds the Nitro server once and starts it against a throwaway data directory, so the API
  * specs run against what a delivery would actually ship rather than a mock.
  */
-export async function startAppServer({ setupToken = 'test-setup-token' } = {}) {
+export async function startAppServer({ setupToken = 'test-setup-token', dataDir: reuse } = {}) {
     if (!built) {
         execFileSync('npx', ['nuxt', 'build'], { cwd: ROOT, stdio: 'pipe' })
         built = true
     }
 
-    const dataDir = mkdtempSync(join(tmpdir(), 'mxi-data-'))
+    // A directory handed in belongs to the caller, who also clears it.
+    const dataDir = reuse ?? mkdtempSync(join(tmpdir(), 'mxi-data-'))
     const port = 3200 + Math.floor(Math.random() * 300)
 
     const child = spawn('node', ['.output/server/index.mjs'], {
@@ -54,9 +55,10 @@ export async function startAppServer({ setupToken = 'test-setup-token' } = {}) {
         base,
         dataDir,
         setupToken,
-        async stop() {
+        /** `keepData` leaves the directory behind, for a spec that restarts against it. */
+        async stop({ keepData = false } = {}) {
             child.kill()
-            rmSync(dataDir, { recursive: true, force: true })
+            if (!reuse && !keepData) rmSync(dataDir, { recursive: true, force: true })
         },
     }
 }

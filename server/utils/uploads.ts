@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import type { StoredUpload, UploadSource } from '#shared/uploads'
 
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 const ID_LENGTH = 16
 
 export const UPLOAD_ID_PATTERN = new RegExp(`^[a-f0-9]{${ID_LENGTH}}$`)

@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const auth = await requireAuthState()
   const key = `login:${getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'}`
 
-  checkRateLimit(key, 10)
+  await checkRateLimit(key, 10)
 
   const passwordOk = await verifyPassword(body.password ?? '', auth.passwordHash)
   const byRecovery = Boolean(body.recoveryCode)
@@ -19,11 +19,11 @@ export default defineEventHandler(async (event) => {
   const secondFactorOk = byRecovery ? recoveryOk : codeOk
 
   if (!passwordOk || !secondFactorOk) {
-    recordFailure(key)
+    await recordFailure(key)
     throw createError({ statusCode: 401, statusMessage: 'Wrong password or code' })
   }
 
-  clearRateLimit(key)
+  await clearRateLimit(key)
   await writeAuthState({
     ...auth,
     totp: { ...auth.totp, lastUsedStep: byRecovery ? auth.totp.lastUsedStep : step },

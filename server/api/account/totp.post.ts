@@ -8,14 +8,14 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{ password?: string }>(event)
   const key = `totp:${getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'}`
 
-  checkRateLimit(key, 10)
+  await checkRateLimit(key, 10)
 
   if (!await verifyPassword(body.password ?? '', auth.passwordHash)) {
-    recordFailure(key)
+    await recordFailure(key)
     throw createError({ statusCode: 401, statusMessage: 'Wrong password' })
   }
 
-  clearRateLimit(key)
+  await clearRateLimit(key)
   const secret = createTotpSecret()
   await writeAuthState({ ...auth, pendingTotpSecret: secret })
   return { secret, uri: totpUri(secret) }

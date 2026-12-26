@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{ currentPassword?: string; newPassword?: string; code?: string }>(event)
   const key = `password:${getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'}`
 
-  checkRateLimit(key, 10)
+  await checkRateLimit(key, 10)
 
   if ((body.newPassword ?? '').length < MIN_PASSWORD_LENGTH) {
     throw createError({
@@ -21,11 +21,11 @@ export default defineEventHandler(async (event) => {
   const { valid: codeOk, step } = verifyTotp(auth.totp.secret, body.code ?? '', auth.totp.lastUsedStep)
 
   if (!passwordOk || !codeOk) {
-    recordFailure(key)
+    await recordFailure(key)
     throw createError({ statusCode: 401, statusMessage: 'Wrong password or code' })
   }
 
-  clearRateLimit(key)
+  await clearRateLimit(key)
   const sessionVersion = auth.sessionVersion + 1
   await writeAuthState({
     ...auth,

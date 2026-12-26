@@ -10,14 +10,14 @@ export default defineEventHandler(async (event) => {
   const auth = await requireAuthState()
   const key = `passkey:${getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'}`
 
-  checkRateLimit(key, 10)
+  await checkRateLimit(key, 10)
   if (!body.challengeId || !body.response) {
     throw createError({ statusCode: 400, statusMessage: 'Incomplete passkey response' })
   }
 
   const passkey = auth.passkeys.find((candidate) => candidate.id === body.response!.id)
   if (!passkey) {
-    recordFailure(key)
+    await recordFailure(key)
     throw createError({ statusCode: 401, statusMessage: 'Unknown passkey' })
   }
 
@@ -36,11 +36,11 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!verification.verified) {
-    recordFailure(key)
+    await recordFailure(key)
     throw createError({ statusCode: 401, statusMessage: 'The passkey could not be verified' })
   }
 
-  clearRateLimit(key)
+  await clearRateLimit(key)
   passkey.counter = verification.authenticationInfo.newCounter
   await writeAuthState(auth)
   await startSession(event, auth.sessionVersion)

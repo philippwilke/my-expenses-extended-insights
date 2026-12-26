@@ -14,7 +14,7 @@ const UNIT_SPECS = ['parsers', 'breakdown', 'timeline', 'comparison', 'i18n'];
 
 // Server routes are checked against the built Nitro server, each on its own instance so
 // one spec's account and uploads cannot leak into the next.
-const API_SPECS = ['auth', 'uploads'];
+const API_SPECS = ['auth', 'uploads', 'limits'];
 
 // Pages of the application, driven in a browser against that same server.
 const APP_SPECS = ['account', 'konto', 'differ', 'statement', 'insights'];
