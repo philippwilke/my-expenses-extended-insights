@@ -37,7 +37,9 @@ export async function startAppServer({ setupToken = 'test-setup-token' } = {}) {
         },
     })
 
-    const base = `http://127.0.0.1:${port}`
+    // localhost, not 127.0.0.1: WebAuthn derives its relying party from the hostname, and an
+    // IP literal cannot be one, so passkeys are untestable against the numeric address.
+    const base = `http://localhost:${port}`
     const deadline = Date.now() + READY_TIMEOUT_MS
     for (;;) {
         try {

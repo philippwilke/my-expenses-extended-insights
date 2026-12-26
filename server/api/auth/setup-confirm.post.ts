@@ -11,7 +11,14 @@ export default defineEventHandler(async (event) => {
   const { valid, step } = verifyTotp(auth.totp.secret, body.code ?? '', auth.totp.lastUsedStep)
   if (!valid) throw createError({ statusCode: 400, statusMessage: 'Wrong code' })
 
-  await writeAuthState({ ...auth, totp: { ...auth.totp, confirmed: true, lastUsedStep: step } })
+  // The recovery codes are issued here, with the account, rather than waiting for someone to
+  // go looking for them: they are worth nothing once the authenticator is already lost.
+  const { codes, stored } = createRecoveryCodes()
+  await writeAuthState({
+    ...auth,
+    totp: { ...auth.totp, confirmed: true, lastUsedStep: step },
+    recoveryCodes: stored,
+  })
   await startSession(event, auth.sessionVersion)
-  return { ok: true }
+  return { ok: true, recoveryCodes: codes }
 })

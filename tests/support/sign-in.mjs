@@ -3,7 +3,7 @@ import { Secret, TOTP } from 'otpauth'
 /**
  * Takes a fresh app through its one-time setup and leaves the browser signed in. Returns the
  * TOTP secret, so a spec can sign in again later - with the next step's code, since the one
- * used here is spent.
+ * used here is spent - and the recovery codes the setup issued, which are shown only once.
  */
 export async function signIn(page, server, password = 'ein-langes-passwort') {
     await page.goto(`${server.base}/`, { waitUntil: 'networkidle' })
@@ -15,8 +15,13 @@ export async function signIn(page, server, password = 'ein-langes-passwort') {
     const secret = (await page.locator('.secret-code').innerText()).trim()
     await page.fill('input[inputmode=numeric]', codeFor(secret))
     await page.click('button[type=submit]')
+
+    await page.waitForSelector('#setup-codes')
+    const recoveryCodes = await page.locator('#setup-codes .code-sheet li').allInnerTexts()
+    await page.click('#codes-noted')
     await page.waitForSelector('.dropzone')
-    return secret
+
+    return { secret, recoveryCodes }
 }
 
 export const codeFor = (secret, offsetMs = 0) =>

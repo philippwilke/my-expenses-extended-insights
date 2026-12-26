@@ -4,6 +4,8 @@ import { startAuthentication } from '@simplewebauthn/browser'
 const { status, refresh } = useAuth()
 const password = ref('')
 const code = ref('')
+const recoveryCode = ref('')
+const useRecovery = ref(false)
 const error = ref('')
 const busy = ref(false)
 
@@ -11,11 +13,21 @@ async function signIn() {
   busy.value = true
   error.value = ''
   try {
-    await $fetch('/api/auth/login', {
-      method: 'POST',
-      body: { password: password.value, code: code.value },
-    })
+    const result = await $fetch<{ usedRecoveryCode: boolean, recoveryCodesLeft: number }>(
+      '/api/auth/login',
+      {
+        method: 'POST',
+        body: useRecovery.value
+          ? { password: password.value, recoveryCode: recoveryCode.value }
+          : { password: password.value, code: code.value },
+      },
+    )
     await refresh()
+    // A spent code is gone; say how many are left before the page changes under them.
+    if (result.usedRecoveryCode) {
+      await navigateTo(`/konto?verbraucht=${result.recoveryCodesLeft}`)
+      return
+    }
     await navigateTo('/')
   } catch (cause) {
     error.value = messageOf(cause, 'Anmeldung fehlgeschlagen.')
@@ -43,10 +55,6 @@ async function signInWithPasskey() {
   }
 }
 
-function messageOf(cause: unknown, fallback: string) {
-  const data = (cause as { data?: { statusMessage?: string } }).data
-  return data?.statusMessage ?? fallback
-}
 </script>
 
 <template>
@@ -59,7 +67,7 @@ function messageOf(cause: unknown, fallback: string) {
         <input v-model="password" type="password" autocomplete="current-password" required>
       </label>
 
-      <label class="field">
+      <label v-if="!useRecovery" class="field">
         <span class="stat-label">Code aus der Authenticator-App</span>
         <input
           v-model="code"
@@ -71,7 +79,30 @@ function messageOf(cause: unknown, fallback: string) {
         >
       </label>
 
+      <label v-else class="field">
+        <span class="stat-label">Wiederherstellungscode</span>
+        <input
+          id="recovery-code"
+          v-model="recoveryCode"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="XXXXX-XXXXX"
+          maxlength="13"
+          required
+        >
+        <span class="form-hint">Wird dabei verbraucht und lässt sich nicht erneut verwenden.</span>
+      </label>
+
       <button type="submit" class="accent-solid button" :disabled="busy">Anmelden</button>
+
+      <button
+        id="toggle-recovery"
+        type="button"
+        class="button button-quiet"
+        @click="useRecovery = !useRecovery"
+      >
+        {{ useRecovery ? 'Doch mit der Authenticator-App' : 'Authenticator nicht zur Hand?' }}
+      </button>
 
       <button
         v-if="status?.hasPasskeys"

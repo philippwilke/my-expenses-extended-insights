@@ -101,7 +101,7 @@ export default async function ({ server, client, check }) {
     const options = await call('/api/passkeys/options', { method: 'POST' })
     check('registering a passkey offers options bound to this origin',
         options.status === 200 &&
-        options.data.options.rp.id === '127.0.0.1' &&
+        options.data.options.rp.id === new URL(server.base).hostname &&
         typeof options.data.challengeId === 'string',
         options.data?.options?.rp?.id)
 

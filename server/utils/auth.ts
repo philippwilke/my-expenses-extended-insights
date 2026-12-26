@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto'
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto'
 import { Secret, TOTP } from 'otpauth'
 
 /** The single account's credentials, kept beside the uploads in the data directory. */
@@ -8,6 +8,15 @@ export interface AuthState {
   passkeys: StoredPasskey[]
   /** Raising this signs out every existing session. */
   sessionVersion: number
+  /** Absent on accounts set up before recovery codes existed. */
+  recoveryCodes?: RecoveryCode[]
+  /** A second factor being replaced, not yet confirmed with a code from it. */
+  pendingTotpSecret?: string
+}
+
+export interface RecoveryCode {
+  hash: string
+  usedAt?: string
 }
 
 export interface StoredPasskey {
@@ -80,6 +89,59 @@ export async function verifyPassword(password: string, stored: string): Promise<
     maxmem: SCRYPT_PARAMETERS.maxmem,
   })
   return expected.length === actual.length && timingSafeEqual(expected, actual)
+}
+
+/**
+ * Letters and digits that cannot be confused for one another when read off paper: no I, L, O
+ * or U, so a handwritten code still resolves to exactly one string.
+ */
+const RECOVERY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+const RECOVERY_CODE_COUNT = 10
+const RECOVERY_GROUP_LENGTH = 5
+
+/**
+ * Recovery codes are random enough that guessing one online is hopeless, so a fast digest is
+ * the right store: a slow hash would have to be run once per stored code on every attempt.
+ */
+const digestRecoveryCode = (code: string) =>
+  createHash('sha256').update(normaliseRecoveryCode(code)).digest('hex')
+
+export const normaliseRecoveryCode = (code: string) =>
+  code.toUpperCase().replace(/[^0-9A-Z]/g, '')
+
+function randomRecoveryCode(): string {
+  const pick = () => Array.from({ length: RECOVERY_GROUP_LENGTH },
+    () => RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)]).join('')
+  return `${pick()}-${pick()}`
+}
+
+/** Returns the codes in the clear once; only their digests are kept. */
+export function createRecoveryCodes(): { codes: string[]; stored: RecoveryCode[] } {
+  const codes = Array.from({ length: RECOVERY_CODE_COUNT }, randomRecoveryCode)
+  return { codes, stored: codes.map((code) => ({ hash: digestRecoveryCode(code) })) }
+}
+
+export const unusedRecoveryCodes = (state: AuthState) =>
+  (state.recoveryCodes ?? []).filter((entry) => !entry.usedAt)
+
+/**
+ * Spends a recovery code if it matches an unused one. Every candidate is compared, and in
+ * constant time, so neither the answer's timing nor its shape says which code was close.
+ */
+export function spendRecoveryCode(state: AuthState, candidate: string): boolean {
+  const offered = Buffer.from(digestRecoveryCode(candidate), 'hex')
+  if (offered.length !== 32) return false
+
+  let matched: RecoveryCode | undefined
+  for (const entry of state.recoveryCodes ?? []) {
+    const stored = Buffer.from(entry.hash, 'hex')
+    const same = stored.length === offered.length && timingSafeEqual(stored, offered)
+    if (same && !entry.usedAt) matched = entry
+  }
+
+  if (!matched) return false
+  matched.usedAt = new Date().toISOString()
+  return true
 }
 
 export function createTotpSecret(): string {

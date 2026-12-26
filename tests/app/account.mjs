@@ -32,6 +32,18 @@ export default async function ({ page, server, fixtures, check }) {
 
     await page.fill('input[inputmode=numeric]', codeFor(secret))
     await page.click('button[type=submit]')
+
+    // The account is only reachable past the one screen the recovery codes ever appear on.
+    await page.waitForSelector('#setup-codes')
+    const recoveryCodes = await page.locator('#setup-codes .code-sheet li').allInnerTexts()
+    check('setting up hands over a sheet of recovery codes',
+        recoveryCodes.length === 10 && recoveryCodes.every((code) => /^[0-9A-Z]{5}-[0-9A-Z]{5}$/.test(code)),
+        recoveryCodes[0])
+    check('no code of the sheet repeats', new Set(recoveryCodes).size === recoveryCodes.length)
+    check('the codes avoid the letters that are misread off paper',
+        recoveryCodes.every((code) => !/[ILOU]/.test(code)))
+
+    await page.click('#codes-noted')
     await page.waitForSelector('.dropzone')
     check('the right code opens the account and lands on the files', true)
 

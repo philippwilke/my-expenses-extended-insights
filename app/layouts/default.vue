@@ -11,6 +11,7 @@ const NAV = [
   { to: '/einblicke', key: 'insights' },
   { to: '/kontoauszug', key: 'statement' },
   { to: '/abgleich', key: 'reconciliation' },
+  { to: '/konto', key: 'account' },
 ]
 </script>
 

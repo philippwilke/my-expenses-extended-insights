@@ -8,6 +8,7 @@ const code = ref('')
 const secret = ref('')
 const otpauthUri = ref('')
 const error = ref('')
+const issued = ref<string[]>([])
 const busy = ref(false)
 
 async function start() {
@@ -32,9 +33,11 @@ async function confirm() {
   busy.value = true
   error.value = ''
   try {
-    await $fetch('/api/auth/setup-confirm', { method: 'POST', body: { code: code.value } })
+    const { recoveryCodes } = await $fetch<{ recoveryCodes: string[] }>(
+      '/api/auth/setup-confirm', { method: 'POST', body: { code: code.value } })
     await refresh()
-    await navigateTo('/')
+    // The codes exist in readable form only in this answer, so the account waits behind them.
+    issued.value = recoveryCodes
   } catch (cause) {
     error.value = messageOf(cause, 'Der Code stimmt nicht.')
   } finally {
@@ -42,16 +45,34 @@ async function confirm() {
   }
 }
 
-function messageOf(cause: unknown, fallback: string) {
-  return (cause as { data?: { statusMessage?: string } }).data?.statusMessage ?? fallback
-}
 </script>
 
 <template>
   <main class="setup">
     <h1>Konto einrichten</h1>
 
-    <form v-if="step === 'password'" class="card stack" @submit.prevent="start">
+    <!-- The codes are readable only here, so the account waits behind them being noted. -->
+    <section v-if="issued.length" id="setup-codes" class="card stack">
+      <h2 class="card-title">Wiederherstellungscodes</h2>
+      <p class="form-hint">
+        Jetzt notieren oder ausdrucken: Jeder Code meldet einmal an, falls die
+        Authenticator-App einmal nicht zur Hand ist. Sie lassen sich später nicht erneut
+        anzeigen — nur durch neue ersetzen.
+      </p>
+      <ol class="code-sheet">
+        <li v-for="recoveryCode in issued" :key="recoveryCode">{{ recoveryCode }}</li>
+      </ol>
+      <button
+        id="codes-noted"
+        type="button"
+        class="accent-solid button"
+        @click="navigateTo('/')"
+      >
+        Notiert, weiter zur Anwendung
+      </button>
+    </section>
+
+    <form v-else-if="step === 'password'" class="card stack" @submit.prevent="start">
       <p class="form-hint">
         Einmalig: das Einrichtungs-Token aus den Stage-Einstellungen und ein Passwort.
       </p>
@@ -93,6 +114,16 @@ function messageOf(cause: unknown, fallback: string) {
 </template>
 
 <style scoped>
+.code-sheet {
+  display: grid;
+  gap: 0.35rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  margin: 0;
+  padding-left: 1.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.05em;
+}
+
 .setup {
   max-width: 28rem;
   margin: 4rem auto;
