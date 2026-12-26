@@ -34,7 +34,10 @@ async function confirm() {
   error.value = ''
   try {
     const { recoveryCodes } = await $fetch<{ recoveryCodes: string[] }>(
-      '/api/auth/setup-confirm', { method: 'POST', body: { code: code.value } })
+      // The token goes along: the route hands out a session, so it checks the token too.
+      '/api/auth/setup-confirm',
+      { method: 'POST', body: { token: token.value, code: code.value } },
+    )
     await refresh()
     // The codes exist in readable form only in this answer, so the account waits behind them.
     issued.value = recoveryCodes

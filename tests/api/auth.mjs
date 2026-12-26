@@ -45,7 +45,9 @@ export default async function ({ server, client, check }) {
     check('an unconfirmed account cannot reach anything', stillClosed.status === 401)
 
     const code = codeFor(setup.data.secret)
-    const confirmed = await call('/api/auth/setup-confirm', { method: 'POST', body: { code } })
+    const confirmed = await call('/api/auth/setup-confirm', {
+        method: 'POST', body: { token: server.setupToken, code },
+    })
     check('confirming the authenticator opens the account and signs in',
         confirmed.status === 200 && (await call('/api/auth/status')).data.signedIn === true)
 

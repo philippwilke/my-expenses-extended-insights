@@ -18,7 +18,7 @@ export default async function ({ server, client, fixtures, check }) {
     const code = new TOTP({
         algorithm: 'SHA1', digits: 6, period: 30, secret: Secret.fromBase32(setup.data.secret),
     }).generate()
-    await call('/api/auth/setup-confirm', { method: 'POST', body: { code } })
+    await call('/api/auth/setup-confirm', { method: 'POST', body: { token: server.setupToken, code } })
 
     const myExpenses = readFileSync(join(fixtures, 'my-expenses.csv'), 'utf8')
     const paypay = readFileSync(join(fixtures, 'paypay-statement.csv'), 'utf8')

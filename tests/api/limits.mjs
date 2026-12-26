@@ -13,7 +13,9 @@ export default async function spec({ server, client, check }) {
         method: 'POST',
         body: { token: server.setupToken, password: PASSWORD },
     })
-    await client('/api/auth/setup-confirm', { method: 'POST', body: { code: codeFor(data.secret) } })
+    await client('/api/auth/setup-confirm', {
+        method: 'POST', body: { token: server.setupToken, code: codeFor(data.secret) },
+    })
 
     const wrong = () => client('/api/auth/login', {
         method: 'POST',
