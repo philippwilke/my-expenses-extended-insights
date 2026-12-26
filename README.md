@@ -1,57 +1,75 @@
 # My Expenses - Extended Insights
 
-A small collection of static, browser-only tools around the
-[My Expenses](https://github.com/mtotschnig/MyExpenses) Android app. There is no
-build step and no backend: every page is plain HTML with ES modules, styled with
-Tailwind from a CDN, and all data stays in the browser.
+Tools around the [My Expenses](https://github.com/mtotschnig/MyExpenses) Android
+app, behind a login. It is a [Nuxt](https://nuxt.com) application: the browser
+renders the analyses, the server keeps the account and the stored exports, and
+it runs on netcup through the same release workflows as the other projects here.
 
 ## Project structure
 
 ```
-public_www/
-├── index.html              Dashboard - lists the tools from tools.json
-├── tools.json              Tool cards shown on the dashboard
-├── assets/
-│   ├── css/tokens.css      Colours, surfaces, the validated chart palette
-│   ├── css/components.css  Cards, stat tiles, meter rows, tables
-│   └── js/                 dom.js, i18n.js, preferences.js, dashboard.js
-├── insights/js/            store/, services/, ui/
-├── statement-parser/js/    main.js, parsers/{triodos,paypay,hanseatic}.js
-└── differ/js/              main.js, TransactionProcessor.js, diff.js
+app/                        What the browser renders
+├── pages/                  anmelden, einrichten, index (files), einblicke,
+│                           kontoauszug, abgleich
+├── components/             KpiTiles, DashboardPanel, CashflowPanel,
+│                           TimelinePanel, ComparisonPanel, TransactionsPanel,
+│                           LineChart, UploadPicker
+├── composables/            useAuth, useInsights, useInsightsText,
+│                           usePreferences, useI18n
+├── middleware/             auth.global - every page needs a session
+├── utils/palette.js        The validated chart palette, read from the tokens
+└── assets/styles/          tokens.css, components.css
 
-tests/                      Dev only, never deployed
-├── run.mjs                 Entry point behind `npm test`
-├── unit/                   Pure modules, in node
-├── specs/                  One file per tool, in a browser
-├── fixtures/               Sample exports
-└── support/                Static server, CDN stubbing, reporting
+server/                     What only the server may do
+├── api/auth/               sign-in, setup, TOTP, sign-out
+├── api/passkeys/           registration and login
+├── api/uploads/            store, list, read, delete
+├── api/rates/              exchange rates, with the key kept server-side
+├── middleware/             require-session
+└── utils/                  auth, session, webauthn, uploads, rate-limit
+
+shared/                     Pure modules both sides import
+├── analysis/               parsing, breakdown, currency, period, filter,
+│                           timeline, comparison, rates, diff
+├── parsers/                triodos, paypay, hanseatic, detect, pdf-text
+├── i18n/                   the translation packs
+└── uploads.ts              the shape of a stored export
+
+deploy/                     What the release carries: app.js, .htaccess, env
+scripts/                    package-release.mjs, smoke-release.mjs
+tests/                      unit/ (node), api/ + app/ (built server), fixtures/
 ```
 
-No page carries inline JavaScript; each loads one module. Colour lives in
-`tokens.css` only - charts draw on canvas and cannot read CSS, so they resolve
-the same custom properties through `getComputedStyle` rather than keeping a
-second copy of the palette.
+Colour lives in `tokens.css` only. Charts draw on canvas and cannot read CSS, so
+they resolve the same custom properties through `getComputedStyle` rather than
+keeping a second copy of the palette; a theme change invalidates that cache and
+redraws.
 
-Theme and language are stored under the `theme` and `language` keys in
-`localStorage`, so a choice made in one tool applies to all of them. German,
+Theme and language are kept under the `theme` and `language` keys in
+`localStorage` and applied by a client plugin before the first paint. German,
 English and Japanese are supported; the default follows the browser.
+
+## Signing in
+
+The first start has no account. `/einrichten` takes a setup token
+(`NUXT_SETUP_TOKEN`) and a password, then shows the TOTP secret to scan once.
+From then on `/anmelden` takes the password plus a six-digit code, or a passkey
+registered under `/`. A used code cannot be used again, and attempts are rate
+limited.
 
 ## Tools
 
-### Dashboard (`public_www/index.html`)
+### Files (`/`)
 
-The entry point. It renders one card per entry in `public_www/tools.json`, so a
-new tool only needs a folder and an entry there:
+Exports are uploaded here and kept on the server, so an analysis does not need
+the file at hand. A stored export is identified by the SHA-256 of its contents,
+which makes uploading the same file twice a no-op, and it is labelled from what
+is inside it - `my-expenses_2024-01-15_2025-03-30_19` - with the original
+filename kept only for display. Each one can be deleted again.
 
-```json
-[
-  { "name": "Insights", "emoji": "📊", "path": "insights" }
-]
-```
+### Insights (`/einblicke`)
 
-### Insights (`/insights`)
-
-Visualises a CSV export from My Expenses across five views:
+Reads a stored My Expenses export across five views:
 
 | View | Answers |
 |---|---|
@@ -61,27 +79,19 @@ Visualises a CSV export from My Expenses across five views:
 | Vergleich | How years compare, per category |
 | Transaktionen | The rows themselves, sortable and searchable |
 
-The filter bar above the views carries only the controls that apply to the
-view you are on. Year, month, currency and category filters reach every view
-that uses them.
+The filter bar carries only the controls that apply to the view you are on.
+Year, month, currency and category filters reach every view that uses them.
 
 The cashflow view descends through the category hierarchy the export carries:
 top category, subcategory, and deeper if the file has it. Both forms of export
 are read - one `Category` column holding `Wohnen > Miete`, or separate
 `Category` and `Subcategory` columns.
 
-Keyboard: digits switch view, `/` jumps to the transaction search, `Escape`
-closes the category dialog.
-
-Foreign-currency transactions are converted through the exchange-rate API
-configured in `insights/js/config.js`. The header shows whether that API is
-reachable, and a banner reports how many transactions could not be converted for
-lack of a rate. The API key in that file is delivered to the browser and is
-therefore public - it guards a read-only endpoint and is not a secret.
-
-The code is split into a small store (`js/store`), services (`js/services`) and
-renderers (`js/ui`). The store owns the derived data sets - converted, filtered
-by period, filtered by category - and notifies the renderers.
+Foreign amounts are converted through `/api/rates/*`. The key for that service
+stays on the server (`NUXT_EXCHANGE_RATE_KEY`) instead of being shipped in the
+browser bundle, and past months are cached beside the data so the same month is
+fetched once. A banner reports how many *rates* could not be loaded, and each
+affected row is marked, because an unconverted amount is shown as booked.
 
 #### CSV import settings
 
@@ -104,130 +114,74 @@ Export from the app with these settings so the parser recognises the columns.
 The parser needs a date column plus either an amount column or an
 income/expense pair; it reports what is missing if a file does not have them.
 
-### Statement Parser (`/statement-parser`)
+### Statement parser (`/kontoauszug`)
 
-Extracts transactions from a bank statement. PDF statements from Triodos Bank
-and Hanseatic Bank are recognised, as are PayPay CSV exports. PDFs are read in
-the browser with pdf.js.
+Reads a bank statement: PDF statements from Triodos Bank and Hanseatic Bank, and
+PayPay CSV exports. The bank is recognised against a whitespace-collapsed copy
+of the text, so it does not depend on how the PDF happens to be typeset, and the
+date filter is prefilled from the bookings themselves rather than from the
+declared period - a booking whose value date falls outside that period is still
+shown.
 
-### Differ (`/differ`)
+### Reconciliation (`/abgleich`)
 
-Compares a My Expenses CSV against one or more PayPay statement CSVs and reports
+Compares a My Expenses export against one or more PayPay statements and reports
 matches, amount mismatches, bookings only in the app and bookings missing from
 it. Points spent are reconciled separately so the effective balance can be
 compared with the app balance.
 
 ## Local development
 
-Any static file server works; ES modules cannot be loaded over `file://`.
-
 ```sh
-npx http-server public_www -p 8080
+npm install
+npm run dev
 ```
+
+The development server needs `NUXT_SESSION_PASSWORD` (32 characters or more) and
+`NUXT_SETUP_TOKEN`; see `deploy/dev.env` for the full list. Data is written to
+`.data/` unless `NUXT_DATA_DIR` says otherwise.
 
 ## Tests and linting
 
-The site itself has no dependencies and no build step. The tooling below is for
-development only - nothing in `package.json` is shipped, and `deploy.sh` still
-copies `public_www/` and nothing else.
-
 ```sh
-npm install     # dev tooling only
-npm test        # drives all four tools in headless Chromium
-npm run lint    # ESLint over modules, inline scripts and markup
+npm run check    # lint, typecheck and tests
+npm test         # the suite on its own
 ```
 
-`npm test` runs two layers. The unit specs drive the pure modules in node - the
-three statement parsers on the text pdf.js extracts, aggregation, currency
-conversion, filters and CSV parsing. The browser specs then open each page and
-exercise it: upload by click and by drop, filtering, the cashflow drill-down,
-the timeline across every timeframe, the year comparison, sorting and search,
-currency modes, rejection paths, keyboard and focus behaviour, and preference
-inheritance between pages.
+`npm test` runs three layers against one Nuxt build:
 
-About 160 checks in roughly 20 seconds.
+- **unit** - the pure modules in node: the three statement parsers on the text
+  pdf.js extracts, aggregation, currency conversion, filters, CSV parsing,
+  timeline bucketing and the year comparison.
+- **api** - the server routes against the real Nitro server, each spec on its own
+  instance with its own data directory, so one spec's account and uploads cannot
+  leak into the next.
+- **app** - the pages in headless Chromium against that same server: the whole
+  account flow, storing and deleting exports, every insights view and filter,
+  both statement formats and the reconciliation run.
 
-Two details worth knowing if a test ever fails oddly:
+Around 180 checks in roughly a minute.
 
-- The pages load Chart.js and pdf.js from CDNs. Tests serve the *same versions*
-  from `node_modules`, so runs are deterministic and work offline. Bumping a
-  version in a page without bumping it in `package.json` and
-  `tests/support/cdn.mjs` aborts the run with an explicit message.
-- Tailwind's real utility CSS is generated before the run, because visibility
-  in these pages is class-based. Without it every `hidden` element counts as
-  visible and assertions pass for free.
-
-`npm run lint` covers every source file plus the markup. `no-duplicate-id` is
-deliberate: much of the wiring reaches into the DOM by element id.
-
-`.npmrc` sets `omit=optional`. `pdfjs-dist` lists `canvas` as optional for
-server-side rendering, which nothing here does, and it pulls in a vulnerable
-native toolchain. Without it the dependency tree audits clean.
+`npm run lint` covers every source file. `npm run typecheck` type-checks the
+application, including the shared JavaScript modules through their JSDoc.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs `lint` and `test` on every pull request and on
-pushes to `main`.
+`.github/workflows/ci.yml` runs `lint`, `types` and `tests` on every pull
+request and on pushes to `main`.
 
-To make them block merging, mark both as required once - the workflow file
+To make them block merging, mark them as required once - the workflow file
 cannot do this itself:
 
 **Settings → Branches → Add branch ruleset** (or *Add rule*) for `main`
 
 1.  Enable **Require status checks to pass before merging**.
-2.  Add `lint` and `test` to the required checks.
+2.  Add `lint`, `types` and `tests` to the required checks.
 3.  Optionally enable **Require branches to be up to date before merging** so a
     branch is re-tested against the latest `main`.
 
 ## Deployment
 
-Deployment is an `rsync` over SSH, driven by `deploy.sh`.
-
-### Prerequisites
-
-* **Windows**: use the **Windows Subsystem for Linux (WSL)**.
-    1.  In **PowerShell as Administrator**: `wsl --install`
-    2.  Restart, then in the **Ubuntu** terminal:
-        `sudo apt update && sudo apt install rsync dos2unix`
-* **Linux (Debian/Ubuntu)**: `sudo apt update && sudo apt install rsync`
-* **macOS**: `rsync` is pre-installed.
-
-### One-time setup
-
-1.  Create an SSH key if you do not have one:
-    ```sh
-    ssh-keygen -t rsa -b 4096
-    ```
-2.  Copy it to the server for passwordless login:
-    ```sh
-    ssh-copy-id -p [YOUR_SFTP_PORT] [YOUR_SFTP_USER]@[YOUR_SFTP_HOST]
-    ```
-
-### Configuration
-
-Create `deploy.env` in the project root. It is gitignored and must never be
-committed.
-
-```env
-# --- SFTP Server Configuration ---
-LOCAL_SOURCE_PATH="public_www"
-SFTP_USER="your_username"
-SFTP_HOST="your_sftp_host"
-SFTP_PORT="22"
-SFTP_REMOTE_PATH="/path/to/your/remote/directory"
-```
-
-### Running it
-
-```sh
-# Windows (WSL) only: normalise line endings first
-dos2unix deploy.sh deploy.env
-
-chmod +x deploy.sh
-./deploy.sh
-```
-
-`deploy.bat` runs the same script from Windows through WSL.
-
-Note that `rsync --delete` mirrors `public_www/` onto the remote path: anything
-there that is not in the local folder is removed.
+A GitHub release tag `vX.Y.Z` is packaged and delivered to netcup through the
+central workflows. `docs/deployment.md` describes the whole path, the secrets it
+needs and how to roll back.
