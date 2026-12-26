@@ -6,17 +6,24 @@ const props = defineProps<{ transactions: Transaction[] }>()
 
 type Column = 'date' | 'category' | 'amount'
 
-const COMPARATORS: Record<Column, (a: Transaction, b: Transaction) => number> = {
-  date: (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-  category: (a, b) => a.category.localeCompare(b.category)
-    || (a.subcategory ?? '').localeCompare(b.subcategory ?? ''),
-  amount: (a, b) => (a.displayAmount ?? 0) - (b.displayAmount ?? 0),
+/**
+ * A real export runs to thousands of rows. Rendering them all costs a second and fills the
+ * document with tens of thousands of elements, so the table hands out one page at a time.
+ */
+const PAGE_SIZE = 100
+
+/** One value per row, computed once, rather than parsing a date inside every comparison. */
+const sortKeyOf = (row: Transaction, column: Column): string | number => {
+  if (column === 'amount') return row.displayAmount ?? 0
+  if (column === 'category') return `${row.category}\u0000${row.subcategory ?? ''}`
+  return new Date(row.date).getTime()
 }
 
 const { t, format, money } = useInsightsText()
 const { language } = usePreferences()
 
 const search = ref('')
+const page = ref(1)
 const sort = ref<{ column: Column, direction: 'ascending' | 'descending' }>({
   column: 'date', direction: 'descending',
 })
@@ -37,10 +44,29 @@ const matching = computed(() => {
     || (row.subcategory ?? '').toLowerCase().includes(term))
 })
 
-const rows = computed(() => {
+const sorted = computed(() => {
   const sign = sort.value.direction === 'ascending' ? 1 : -1
-  return [...matching.value].sort((a, b) => COMPARATORS[sort.value.column](a, b) * sign)
+  const column = sort.value.column
+
+  const keyed = matching.value.map((row) => ({ row, key: sortKeyOf(row, column) }))
+  keyed.sort((a, b) => {
+    const order = typeof a.key === 'number'
+      ? (a.key as number) - (b.key as number)
+      : String(a.key).localeCompare(String(b.key))
+    return order * sign
+  })
+  return keyed.map((entry) => entry.row)
 })
+
+const pageCount = computed(() => Math.max(1, Math.ceil(sorted.value.length / PAGE_SIZE)))
+const rows = computed(() =>
+  sorted.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+
+const firstShown = computed(() => (page.value - 1) * PAGE_SIZE + 1)
+const lastShown = computed(() => Math.min(page.value * PAGE_SIZE, sorted.value.length))
+
+// Any change to what is listed starts again at the top, where the first rows are.
+watch([search, sort, () => props.transactions], () => { page.value = 1 })
 
 const asDate = (iso: string) => new Date(iso).toLocaleDateString(localeOf(language.value))
 
@@ -59,7 +85,7 @@ const sortState = (column: Column) =>
       <h3 id="tx-title" class="card-title">{{ t('viewTransactions') }}</h3>
       <div class="tools">
         <span id="tx-count" class="form-hint">
-          {{ format('transactionCount', { count: rows.length }) }}
+          {{ format('transactionCount', { count: sorted.length }) }}
         </span>
         <input
           id="transaction-search"
@@ -94,7 +120,7 @@ const sortState = (column: Column) =>
         </tr>
       </thead>
       <tbody id="transactions-table-body">
-        <tr v-if="!rows.length">
+        <tr v-if="!sorted.length">
           <td colspan="5"><p class="empty-note">{{ t('noTransactionsForFilter') }}</p></td>
         </tr>
         <tr v-for="(row, index) in rows" v-else :key="`${row.date}-${index}`">
@@ -115,10 +141,35 @@ const sortState = (column: Column) =>
         </tr>
       </tbody>
     </table>
+
+    <nav v-if="pageCount > 1" id="tx-pages" class="pager" :aria-label="t('viewTransactions')">
+      <button type="button" class="button button-quiet" :disabled="page === 1" @click="page -= 1">
+        {{ t('previousPage') }}
+      </button>
+      <span class="form-hint">
+        {{ format('pageRange', { from: firstShown, to: lastShown, total: sorted.length }) }}
+      </span>
+      <button
+        type="button"
+        class="button button-quiet"
+        :disabled="page === pageCount"
+        @click="page += 1"
+      >
+        {{ t('nextPage') }}
+      </button>
+    </nav>
   </section>
 </template>
 
 <style scoped>
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
 .panel-head {
   display: flex;
   align-items: center;
