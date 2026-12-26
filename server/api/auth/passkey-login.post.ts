@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
   const { id, origin } = relyingParty(event)
   const verification = await verifyAuthenticationResponse({
     response: body.response,
-    expectedChallenge: takeChallenge(body.challengeId),
+    expectedChallenge: await takeChallenge(body.challengeId),
     expectedOrigin: origin,
     expectedRPID: id,
     credential: {

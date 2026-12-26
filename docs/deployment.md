@@ -43,6 +43,7 @@ app/                     ← application root (Passenger), replaced by every del
 data/                    ← NUXT_DATA_DIR=../data
 ├── auth.json            ← the account: password hash, TOTP secret, passkeys, recovery codes
 ├── rate-limits.json     ← failed sign-in counters, so a restart does not clear a block
+├── webauthn-challenges.json ← the open passkey exchanges, so another process can finish one
 ├── rates/               ← cached exchange rates, fetchable again
 └── uploads/             ← the stored exports and their metadata
 ```
@@ -85,8 +86,9 @@ node scripts/backup-data.mjs ../data /somewhere/outside   # on the server, over 
 node scripts/restore-data.mjs <archive> ../data           # with the application stopped
 ```
 
-The archive leaves out `rates/`, which can be fetched again, and `rate-limits.json`, which
-describes the last quarter of an hour. Restoring unpacks over what is there, so an export
+The archive leaves out `rates/`, which can be fetched again, `rate-limits.json`, which
+describes the last quarter of an hour, and `webauthn-challenges.json`, which describes the
+last five minutes. Restoring unpacks over what is there, so an export
 uploaded since survives; to get exactly the archive and nothing else, remove the directory
 first. `npm run backup` and `npm run restore` are the same two scripts against `.data`, for a
 local copy.

@@ -33,7 +33,7 @@ fs.mkdirSync(path.dirname(archive), { recursive: true })
  */
 execFileSync('tar', [
     '--create', '--gzip',
-    '--exclude=rates', '--exclude=rate-limits.json',
+    '--exclude=rates', '--exclude=rate-limits.json', '--exclude=webauthn-challenges.json',
     '--file', archive,
     '--directory', dataDir,
     '.',

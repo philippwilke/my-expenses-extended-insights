@@ -16,5 +16,5 @@ export default defineEventHandler(async (event) => {
     })),
     userVerification: 'preferred',
   })
-  return { options, challengeId: storeChallenge(options.challenge) }
+  return { options, challengeId: await storeChallenge(options.challenge) }
 })
