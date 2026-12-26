@@ -2,7 +2,6 @@
 import type { StoredUpload } from '#shared/uploads'
 import { UPLOAD_SOURCE_LABELS } from '#shared/uploads'
 
-const { signOut } = useAuth()
 const { data: uploads, refresh } = await useFetch<StoredUpload[]>('/api/uploads')
 
 const error = ref('')
@@ -40,10 +39,7 @@ const formatSize = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} 
 
 <template>
   <main>
-    <header class="head">
-      <h1>My Expenses – Erweiterte Einblicke</h1>
-      <button type="button" class="button button-quiet" @click="signOut">Abmelden</button>
-    </header>
+    <h1>My Expenses – Erweiterte Einblicke</h1>
 
     <section class="card" aria-labelledby="files-title">
       <h2 id="files-title" class="card-title">Gespeicherte Exporte</h2>
@@ -112,14 +108,6 @@ const formatSize = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} 
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
 .dropzone {
   display: flex;
   align-items: center;

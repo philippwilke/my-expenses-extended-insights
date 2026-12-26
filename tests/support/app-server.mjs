@@ -7,12 +7,19 @@ import { join } from 'node:path'
 const ROOT = new URL('../../', import.meta.url).pathname
 const READY_TIMEOUT_MS = 30_000
 
+// The build is the same for every spec, so it happens once and each spec gets its own
+// server process and data directory on top of it.
+let built = false
+
 /**
  * Builds the Nitro server once and starts it against a throwaway data directory, so the API
  * specs run against what a delivery would actually ship rather than a mock.
  */
 export async function startAppServer({ setupToken = 'test-setup-token' } = {}) {
-    execFileSync('npx', ['nuxt', 'build'], { cwd: ROOT, stdio: 'pipe' })
+    if (!built) {
+        execFileSync('npx', ['nuxt', 'build'], { cwd: ROOT, stdio: 'pipe' })
+        built = true
+    }
 
     const dataDir = mkdtempSync(join(tmpdir(), 'mxi-data-'))
     const port = 3200 + Math.floor(Math.random() * 300)

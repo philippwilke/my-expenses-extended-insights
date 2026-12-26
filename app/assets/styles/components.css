@@ -428,3 +428,55 @@ th[aria-sort] .tx-sort { color: var(--text-primary); }
     clip-path: inset(50%);
     white-space: nowrap;
 }
+
+/* --- Upload picker ------------------------------------------------------ */
+
+.picker {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    padding: 1rem;
+    margin: 0;
+}
+
+.picker-list {
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.picker-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+}
+
+.picker-row:hover {
+    background: var(--surface-hover);
+}
+
+.picker-row.is-selected {
+    background: var(--accent-wash);
+}
+
+.picker-label {
+    flex: 1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8125rem;
+}
+
+.picker-meta {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.picker-add {
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
