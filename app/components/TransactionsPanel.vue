@@ -92,55 +92,59 @@ const sortState = (column: Column) =>
           v-model="search"
           type="search"
           :placeholder="t('search')"
+          aria-keyshortcuts="/"
+          :title="t('searchShortcut')"
           :aria-label="t('search')"
         >
       </div>
     </div>
 
-    <table id="tx-table" class="data-table">
-      <thead>
-        <tr>
-          <th scope="col" :aria-sort="sortState('date')">
-            <button type="button" class="tx-sort" data-sort="date" @click="sortBy('date')">
-              {{ t('date') }}
-            </button>
-          </th>
-          <th scope="col" :aria-sort="sortState('category')">
-            <button type="button" class="tx-sort" data-sort="category" @click="sortBy('category')">
-              {{ t('category') }}
-            </button>
-          </th>
-          <th scope="col">{{ t('description') }}</th>
-          <th scope="col" class="numeric" :aria-sort="sortState('amount')">
-            <button type="button" class="tx-sort" data-sort="amount" @click="sortBy('amount')">
-              {{ t('amount') }}
-            </button>
-          </th>
-          <th scope="col" class="numeric">{{ t('originalAmount') }}</th>
-        </tr>
-      </thead>
-      <tbody id="transactions-table-body">
-        <tr v-if="!sorted.length">
-          <td colspan="5"><p class="empty-note">{{ t('noTransactionsForFilter') }}</p></td>
-        </tr>
-        <tr v-for="(row, index) in rows" v-else :key="`${row.date}-${index}`">
-          <td>{{ asDate(row.date) }}</td>
-          <td>
-            {{ row.category }}
-            <div v-if="row.subcategory" class="row-sub">{{ row.subcategory }}</div>
-          </td>
-          <td>{{ row.description || '–' }}</td>
-          <td
-            class="numeric"
-            :class="(row as { type?: string }).type === 'income' ? 'amount-income' : 'amount-expense'"
-          >
-            {{ (row as { type?: string }).type === 'income' ? '+' : '−' }}{{ money(row.displayAmount ?? 0) }}
-            <abbr v-if="row.rateMissing" class="rate-missing" :title="t('rateMissingRow')">!</abbr>
-          </td>
-          <td class="numeric row-sub">{{ asBooked(row) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table id="tx-table" class="data-table">
+        <thead>
+          <tr>
+            <th scope="col" :aria-sort="sortState('date')">
+              <button type="button" class="tx-sort" data-sort="date" @click="sortBy('date')">
+                {{ t('date') }}
+              </button>
+            </th>
+            <th scope="col" :aria-sort="sortState('category')">
+              <button type="button" class="tx-sort" data-sort="category" @click="sortBy('category')">
+                {{ t('category') }}
+              </button>
+            </th>
+            <th scope="col">{{ t('description') }}</th>
+            <th scope="col" class="numeric" :aria-sort="sortState('amount')">
+              <button type="button" class="tx-sort" data-sort="amount" @click="sortBy('amount')">
+                {{ t('amount') }}
+              </button>
+            </th>
+            <th scope="col" class="numeric">{{ t('originalAmount') }}</th>
+          </tr>
+        </thead>
+        <tbody id="transactions-table-body">
+          <tr v-if="!sorted.length">
+            <td colspan="5"><p class="empty-note">{{ t('noTransactionsForFilter') }}</p></td>
+          </tr>
+          <tr v-for="(row, index) in rows" v-else :key="`${row.date}-${index}`">
+            <td>{{ asDate(row.date) }}</td>
+            <td>
+              {{ row.category }}
+              <div v-if="row.subcategory" class="row-sub">{{ row.subcategory }}</div>
+            </td>
+            <td>{{ row.description || '–' }}</td>
+            <td
+              class="numeric"
+              :class="(row as { type?: string }).type === 'income' ? 'amount-income' : 'amount-expense'"
+            >
+              {{ (row as { type?: string }).type === 'income' ? '+' : '−' }}{{ money(row.displayAmount ?? 0) }}
+              <abbr v-if="row.rateMissing" class="rate-missing" :title="t('rateMissingRow')">!</abbr>
+            </td>
+            <td class="numeric row-sub">{{ asBooked(row) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <nav v-if="pageCount > 1" id="tx-pages" class="pager" :aria-label="t('viewTransactions')">
       <button type="button" class="button button-quiet" :disabled="page === 1" @click="page -= 1">

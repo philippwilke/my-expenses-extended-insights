@@ -169,24 +169,26 @@ const crumbs = computed(() => [
         <p v-if="canDrill" id="cf-hint" class="form-hint">{{ t('drillHint') }}</p>
       </template>
 
-      <table v-else id="cf-table" class="data-table">
-        <thead>
-          <tr>
-            <th scope="col">{{ t('category') }}</th>
-            <th scope="col" class="numeric">{{ t('amount') }}</th>
-            <th scope="col" class="numeric">{{ t('shareLabel') }}</th>
-            <th scope="col" class="numeric">{{ t('countLabel') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in items" :key="item.key">
-            <td>{{ labelOf(item) }}</td>
-            <td class="numeric">{{ money(item.total) }}</td>
-            <td class="numeric">{{ percent(item.share) }}</td>
-            <td class="numeric">{{ item.count }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="table-scroll">
+        <table id="cf-table" class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('category') }}</th>
+              <th scope="col" class="numeric">{{ t('amount') }}</th>
+              <th scope="col" class="numeric">{{ t('shareLabel') }}</th>
+              <th scope="col" class="numeric">{{ t('countLabel') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in items" :key="item.key">
+              <td>{{ labelOf(item) }}</td>
+              <td class="numeric">{{ money(item.total) }}</td>
+              <td class="numeric">{{ percent(item.share) }}</td>
+              <td class="numeric">{{ item.count }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </section>
 </template>

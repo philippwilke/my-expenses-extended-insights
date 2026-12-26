@@ -558,3 +558,60 @@ th[aria-sort] .tx-sort { color: var(--text-primary); }
     font-style: italic;
     font-variant-numeric: tabular-nums;
 }
+
+/* --- Touch and narrow screens ------------------------------------------- */
+
+/*
+ * A finger is not a cursor. Chromium's touch adjustment picks the best candidate
+ * within about 16px of the tap, so a 39px button with a list ending 16px above it
+ * loses the tap to the list. Controls get the 44px Apple and Google both ask for,
+ * which also puts real space between them.
+ */
+@media (pointer: coarse), (max-width: 40rem) {
+    .button,
+    .field input,
+    .field select,
+    .segmented button,
+    .view-btn,
+    .data-table th button {
+        min-height: 2.75rem;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding-block: 0.75rem;
+    }
+}
+
+/*
+ * A table of five columns does not fit 390px and must not drag the page sideways
+ * with it. Each one scrolls inside its card instead, so only the table moves.
+ */
+@media (max-width: 40rem) {
+    .page {
+        padding: 1rem;
+    }
+
+    .table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-scroll .data-table {
+        min-width: 32rem;
+    }
+
+    /* The view switcher scrolls rather than wrapping into an uneven block. */
+    .segmented {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .segmented::-webkit-scrollbar {
+        display: none;
+    }
+
+    .segmented button {
+        flex: 0 0 auto;
+    }
+}

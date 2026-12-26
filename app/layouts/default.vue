@@ -82,12 +82,29 @@ body {
   padding: 0.75rem 1.5rem 0;
 }
 
+@media (max-width: 40rem) {
+  .topbar {
+    padding-inline: 1rem;
+  }
+}
+
 .nav-links {
   display: flex;
+  /* Five links do not fit a phone in one row, and an unwrapped row drags the whole
+     page sideways with it rather than being merely cut off. */
+  flex-wrap: wrap;
   gap: 0.35rem;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+@media (pointer: coarse), (max-width: 40rem) {
+  .nav-links a,
+  .nav-select,
+  .nav-tools button {
+    min-height: 2.75rem;
+  }
 }
 
 .nav-links a {

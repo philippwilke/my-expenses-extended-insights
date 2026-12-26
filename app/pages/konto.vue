@@ -155,32 +155,34 @@ function copyCodes() {
       </p>
 
       <p v-if="!account?.passkeys.length" class="empty-note">Noch kein Passkey hinterlegt.</p>
-      <table v-else id="passkey-table" class="data-table">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Hinterlegt am</th>
-            <th scope="col"><span class="visually-hidden">Entfernen</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="passkey in account.passkeys" :key="passkey.id">
-            <td>{{ passkey.name }}</td>
-            <td>{{ asDate(passkey.createdAt) }}</td>
-            <td class="numeric">
-              <button
-                type="button"
-                class="button button-quiet"
-                :data-remove-passkey="passkey.id"
-                :disabled="busy === `passkey-${passkey.id}`"
-                @click="removePasskey(passkey.id)"
-              >
-                Entfernen
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="table-scroll">
+        <table id="passkey-table" class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Hinterlegt am</th>
+              <th scope="col"><span class="visually-hidden">Entfernen</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="passkey in account.passkeys" :key="passkey.id">
+              <td>{{ passkey.name }}</td>
+              <td>{{ asDate(passkey.createdAt) }}</td>
+              <td class="numeric">
+                <button
+                  type="button"
+                  class="button button-quiet"
+                  :data-remove-passkey="passkey.id"
+                  :disabled="busy === `passkey-${passkey.id}`"
+                  @click="removePasskey(passkey.id)"
+                >
+                  Entfernen
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <form class="inline-form" @submit.prevent="addPasskey">
         <label class="field">

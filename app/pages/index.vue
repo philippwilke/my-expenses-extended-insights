@@ -71,38 +71,40 @@ const formatSize = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} 
         zur Hand zu haben.
       </p>
 
-      <table v-else class="data-table">
-        <thead>
-          <tr>
-            <th scope="col">Datei</th>
-            <th scope="col">Quelle</th>
-            <th scope="col" class="numeric">Zeilen</th>
-            <th scope="col">Zeitraum</th>
-            <th scope="col" class="numeric">Größe</th>
-            <th scope="col"><span class="visually-hidden">Aktionen</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="file in uploads" :key="file.id">
-            <td>
-              {{ file.label }}
-              <div class="row-sub">{{ file.originalName }}</div>
-            </td>
-            <td>{{ UPLOAD_SOURCE_LABELS[file.source] }}</td>
-            <td class="numeric">{{ file.rows }}</td>
-            <td>
-              <template v-if="file.from">{{ formatDate(file.from) }} – {{ formatDate(file.to!) }}</template>
-              <template v-else>–</template>
-            </td>
-            <td class="numeric">{{ formatSize(file.bytes) }}</td>
-            <td class="numeric">
-              <button type="button" class="button button-danger" @click="remove(file)">
-                Löschen
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Datei</th>
+              <th scope="col">Quelle</th>
+              <th scope="col" class="numeric">Zeilen</th>
+              <th scope="col">Zeitraum</th>
+              <th scope="col" class="numeric">Größe</th>
+              <th scope="col"><span class="visually-hidden">Aktionen</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="file in uploads" :key="file.id">
+              <td>
+                {{ file.label }}
+                <div class="row-sub">{{ file.originalName }}</div>
+              </td>
+              <td>{{ UPLOAD_SOURCE_LABELS[file.source] }}</td>
+              <td class="numeric">{{ file.rows }}</td>
+              <td>
+                <template v-if="file.from">{{ formatDate(file.from) }} – {{ formatDate(file.to!) }}</template>
+                <template v-else>–</template>
+              </td>
+              <td class="numeric">{{ formatSize(file.bytes) }}</td>
+              <td class="numeric">
+                <button type="button" class="button button-danger" @click="remove(file)">
+                  Löschen
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
 </template>

@@ -84,24 +84,26 @@ const summary = computed(() => {
         <h3 id="dash-summary-title" class="card-title">{{ t('tableTitle') }}</h3>
 
         <p v-if="!summary.length" class="empty-note">{{ t('noCategoryData') }}</p>
-        <table v-else id="dash-summary" class="data-table">
-          <thead>
-            <tr>
-              <th scope="col">{{ t('category') }}</th>
-              <th scope="col" class="numeric">{{ t('income') }}</th>
-              <th scope="col" class="numeric">{{ t('expenses') }}</th>
-              <th scope="col" class="numeric">{{ t('net') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="[category, row] in summary" :key="category">
-              <td>{{ category }}</td>
-              <td class="numeric">{{ row.income > 0 ? money(row.income) : '–' }}</td>
-              <td class="numeric">{{ row.expense > 0 ? money(row.expense) : '–' }}</td>
-              <td class="numeric">{{ money(row.income - row.expense) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="table-scroll">
+          <table id="dash-summary" class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('category') }}</th>
+                <th scope="col" class="numeric">{{ t('income') }}</th>
+                <th scope="col" class="numeric">{{ t('expenses') }}</th>
+                <th scope="col" class="numeric">{{ t('net') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="[category, row] in summary" :key="category">
+                <td>{{ category }}</td>
+                <td class="numeric">{{ row.income > 0 ? money(row.income) : '–' }}</td>
+                <td class="numeric">{{ row.expense > 0 ? money(row.expense) : '–' }}</td>
+                <td class="numeric">{{ money(row.income - row.expense) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   </div>
