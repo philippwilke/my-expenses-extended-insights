@@ -61,7 +61,13 @@ Both stages need these, as repository secrets and variables:
 | `DEV_URL` / `PRODUCTION_URL`     | variable | The stage's public origin, e.g. `https://example.org`  |
 | `…_NUXT_SESSION_PASSWORD`        | secret   | At least 32 random characters; seals the session cookie |
 | `…_NUXT_SETUP_TOKEN`             | secret   | Opens the one-time account setup; drop it afterwards    |
+| `…_NUXT_EXCHANGE_RATE_KEY`       | secret   | Opens the exchange rate service; without it nothing converts |
 | `…_DEPLOYMENT_SSH_HOST` and co.  | mixed    | Where to deliver, see `.github/actions/deliver`         |
+
+**Without `NUXT_EXCHANGE_RATE_KEY` a stage cannot convert.** `/api/rates/status` reports
+`unconfigured` and `/api/rates/<year>/<month>` answers 503, so the insights views drop every
+foreign currency from their grouped figures and say so; the separated figures per currency
+still work.
 
 **Passkeys are bound to the origin.** `NUXT_WEBAUTHN_ORIGIN` follows `DEV_URL` /
 `PRODUCTION_URL`; changing a stage's address invalidates the passkeys registered there, and
