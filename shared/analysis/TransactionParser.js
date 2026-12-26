@@ -7,6 +7,8 @@ const COLUMN_ALIASES = {
     date: ['date', 'datum'],
     amount: ['amount', 'betrag', 'summe'],
     currency: ['currency', 'währung', 'curr'],
+    // In order of preference, not of appearance: a My Expenses export carries both a payee
+    // and a description, and the description is the text that was actually typed.
     description: ['description', 'verwendungszweck', 'payee']
 };
 
@@ -40,11 +42,18 @@ export class TransactionParser {
     }
 
     static #locateColumns(headers) {
+        // Each alias is tried across every header before the next one, so the preference is
+        // the list's, not the file's column order.
+        const locate = (aliases) => {
+            for (const alias of aliases) {
+                const index = headers.findIndex(header => header.includes(alias));
+                if (index !== -1) return index;
+            }
+            return -1;
+        };
+
         const columns = Object.fromEntries(
-            Object.entries(COLUMN_ALIASES).map(([name, aliases]) => [
-                name,
-                headers.findIndex(h => aliases.some(alias => h.includes(alias)))
-            ])
+            Object.entries(COLUMN_ALIASES).map(([name, aliases]) => [name, locate(aliases)])
         );
         // "Income"/"Expense" are matched exactly - "amount" style aliases would
         // also hit them and pick the wrong column.

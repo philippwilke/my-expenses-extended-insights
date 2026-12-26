@@ -125,4 +125,23 @@ export default function ({ check }) {
     check('a semicolon file with German decimals is read',
         Math.abs(semicolon.transactions[0].amount - 1234.56) < 1e-9,
         String(semicolon.transactions[0]?.amount));
+
+    // A My Expenses export carries both a payee and a description, and "Payee/Payer" comes
+    // first: the description used to lose to it purely on column order.
+    const withBoth = TransactionParser.parse([
+        'Date,Payee/Payer,Amount,Currency,Category,Description',
+        '15.01.24,Supermarkt,-12.50,EUR,Lebensmittel,Wocheneinkauf',
+    ].join('\n'));
+    check('a description column wins over a payee column that precedes it',
+        withBoth.transactions[0]?.description === 'Wocheneinkauf',
+        withBoth.transactions[0]?.description);
+
+    const payeeOnly = TransactionParser.parse([
+        'Date,Payee/Payer,Amount,Currency,Category',
+        '15.01.24,Supermarkt,-12.50,EUR,Lebensmittel',
+    ].join('\n'));
+    check('and the payee stands in when there is no description column',
+        payeeOnly.transactions[0]?.description === 'Supermarkt',
+        payeeOnly.transactions[0]?.description);
+
 }
