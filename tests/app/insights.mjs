@@ -98,13 +98,35 @@ export default async function ({ page, server, fixtures, check }) {
     const reversed = await amountIn(page.locator('#transactions-table-body tr').first().locator('td').nth(3))
     check('a column sorts both ways', first !== reversed, `${first} vs ${reversed}`)
 
-    await page.selectOption('#currency-select', 'JPY_ONLY')
+    // The entries follow the export: it holds EUR and JPY, so those two and the grouped one.
+    const offered = await page.locator('#currency-select option')
+        .evaluateAll((nodes) => nodes.map((node) => `${node.value}=${node.textContent.trim()}`))
+    check('one entry per currency in the export plus the grouped one, which names what it groups into',
+        offered.length === 3
+        && offered[0].startsWith('ALL_CURRENCIES=') && offered[0].includes('EUR')
+        && offered[1] === 'EUR=EUR' && offered[2] === 'JPY=JPY',
+        offered.join(' | '))
+
+    await page.selectOption('#currency-select', 'JPY')
     await page.waitForFunction(() => document.querySelectorAll('#transactions-table-body tr').length === 1)
-    check('separated by currency, the same booking is listed with nothing converted',
+    check('one concrete currency lists its own booking with nothing converted',
         (await amountIn(page.locator('#transactions-table-body tr').first().locator('td').nth(3))) === 1200
         && (await page.locator('#excluded-currency-notice').count()) === 0,
         await page.locator('#transactions-table-body tr').first().locator('td').nth(3).innerText())
-    await page.selectOption('#currency-select', 'EUR_CONVERTED')
+
+    // The choice is global, so it has to mean the same thing after a change of view.
+    await page.click('[data-view="dashboard"]')
+    await page.waitForSelector('#dashboard-view')
+    await page.waitForFunction(() =>
+        !/3[.,]527/.test(document.querySelectorAll('.stat-tile .stat-value')[1]?.textContent ?? '3,527'))
+    check('it survives the change of view, and the tile is a genuine total in that currency',
+        (await page.locator('#currency-select').inputValue()) === 'JPY'
+        && (await amountIn(tiles.nth(1))) === 1200,
+        `${await page.locator('#currency-select').inputValue()} / ${await tiles.nth(1).innerText()}`)
+    await page.click('[data-view="transactions"]')
+    await page.waitForSelector('#tx-table')
+
+    await page.selectOption('#currency-select', 'ALL_CURRENCIES')
     await page.waitForFunction(() => document.querySelectorAll('#transactions-table-body tr').length === 18)
 
     // --- Cashflow ----------------------------------------------------------

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { ALL_CURRENCIES, DEFAULT_CURRENCY } from '#shared/analysis/CurrencyService.js'
 import type { StoredUpload } from '#shared/uploads'
-import type { CurrencyMode, ViewName } from '~/composables/useInsights'
+import type { CurrencySelection, ViewName } from '~/composables/useInsights'
 
 const {
   transactions, sourceLabel, loading, error, view, currency, year, month, years,
-  categories, selectedCategories, filtered, inCategories, previousPeriod,
+  categories, selectedCategories, currencyOptions, filtered, inCategories, previousPeriod,
   hasComparablePeriod, approximated, excludedCurrencies, load, clear,
   timeframe, timelineMode, comparisonYears, comparisonShape, comparisonMeasure,
 } = useInsights()
@@ -12,13 +13,15 @@ const {
 const { t, format, months } = useInsightsText()
 
 const VIEWS: ViewName[] = ['dashboard', 'cashflow', 'timeline', 'comparison', 'transactions']
-const CURRENCIES: CurrencyMode[] = ['EUR_CONVERTED', 'EUR_ONLY', 'JPY_CONVERTED', 'JPY_ONLY']
-const CURRENCY_LABELS: Record<CurrencyMode, string> = {
-  EUR_CONVERTED: 'currencyEurConverted',
-  EUR_ONLY: 'currencyEurOnly',
-  JPY_CONVERTED: 'currencyJpyConverted',
-  JPY_ONLY: 'currencyJpyOnly',
-}
+/**
+ * One entry per currency in the export, plus the grouped one. A currency code is a code and
+ * stays untranslated; only the grouped entry is a phrase, and it names what it groups into so
+ * nobody has to guess which currency the figures above are counted in.
+ */
+const currencyLabel = (selection: CurrencySelection) =>
+  selection === ALL_CURRENCIES
+    ? format('currencyAllGrouped', { currency: DEFAULT_CURRENCY })
+    : selection
 
 const TIMEFRAMES = ['1m', '6m', '1y', '2y', '3y', '5y', '10y', 'max']
 
@@ -166,11 +169,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </label>
         </template>
 
-        <label v-if="shows('currency')" id="currency-filter" class="field">
+        <!-- Hidden when the export leaves nothing to choose; see `selectionsFor`. -->
+        <label v-if="shows('currency') && currencyOptions.length" id="currency-filter" class="field">
           <span class="stat-label">{{ t('currencyLabel') }}</span>
           <select id="currency-select" v-model="currency">
-            <option v-for="code in CURRENCIES" :key="code" :value="code">
-              {{ t(CURRENCY_LABELS[code]) }}
+            <option v-for="option in currencyOptions" :key="option" :value="option">
+              {{ currencyLabel(option) }}
             </option>
           </select>
         </label>

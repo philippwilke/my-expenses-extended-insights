@@ -1,4 +1,4 @@
-import { CurrencyService } from '#shared/analysis/CurrencyService.js'
+import { ALL_CURRENCIES, CurrencyService } from '#shared/analysis/CurrencyService.js'
 import { FilterService } from '#shared/analysis/FilterService.js'
 import { PeriodService } from '#shared/analysis/PeriodService.js'
 import { TransactionParser } from '#shared/analysis/TransactionParser.js'
@@ -33,7 +33,11 @@ interface CurrencyRun {
   excluded: ExcludedCurrency[]
 }
 
-export type CurrencyMode = 'EUR_CONVERTED' | 'EUR_ONLY' | 'JPY_CONVERTED' | 'JPY_ONLY'
+/**
+ * Either a currency code out of the loaded export, or `ALL_CURRENCIES`. Not a closed union:
+ * the entries follow the export, and a fixed list would offer currencies nobody booked.
+ */
+export type CurrencySelection = string
 export type ViewName = 'dashboard' | 'cashflow' | 'timeline' | 'comparison' | 'transactions'
 export type TimelineMode = 'periodic' | 'cumulative'
 export type ComparisonShape = 'bar' | 'shares'
@@ -52,7 +56,7 @@ export function useInsights() {
   const sourceLabel = useState('insights-source', () => '')
 
   const view = useState<ViewName>('insights-view', () => 'dashboard')
-  const currency = useState<CurrencyMode>('insights-currency', () => 'EUR_CONVERTED')
+  const currency = useState<CurrencySelection>('insights-currency', () => ALL_CURRENCIES)
   const year = useState('insights-year', () => 'all')
   const month = useState('insights-month', () => 'all')
   const selectedCategories = useState<Set<string>>('insights-categories', () => new Set())
@@ -73,6 +77,10 @@ export function useInsights() {
 
   const categories = computed(() =>
     [...new Set(transactions.value.map((t) => t.category))].sort())
+
+  /** The entries the currency control offers; empty when there is nothing to choose between. */
+  const currencyOptions = computed<CurrencySelection[]>(() =>
+    CurrencyService.selectionsFor(transactions.value) as CurrencySelection[])
 
   // Indexed once per rate table rather than per transaction: a large export looks every row
   // up, and the table it searches is the same one every time.
@@ -163,6 +171,16 @@ export function useInsights() {
     month.value = 'all'
   }
 
+  /**
+   * The selection outlives both the view and the loaded file, so it can name a currency the
+   * new export does not hold, or still carry the old `<CODE>_<MODE>` encoding. Either would
+   * show empty views with no hint why, so anything the export cannot offer falls back to the
+   * grouped entry, which every export supports.
+   */
+  watch(currencyOptions, (options) => {
+    if (!options.includes(currency.value)) currency.value = ALL_CURRENCIES
+  }, { immediate: true })
+
   // A year that leaves the export is dropped rather than compared as empty.
   watch(years, (available) => {
     comparisonYears.value = comparisonYears.value.filter((entry) => available.includes(entry))
@@ -180,6 +198,7 @@ export function useInsights() {
     years,
     categories,
     selectedCategories,
+    currencyOptions,
     timeframe,
     timelineMode,
     comparisonYears,

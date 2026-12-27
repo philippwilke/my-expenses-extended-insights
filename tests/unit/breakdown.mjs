@@ -1,5 +1,5 @@
 import { BreakdownService } from '../../shared/analysis/BreakdownService.js';
-import { APPROXIMATION_LIMIT_DAYS, CurrencyService } from '../../shared/analysis/CurrencyService.js';
+import { ALL_CURRENCIES, APPROXIMATION_LIMIT_DAYS, CurrencyService, DEFAULT_CURRENCY } from '../../shared/analysis/CurrencyService.js';
 import { FilterService } from '../../shared/analysis/FilterService.js';
 import { PeriodService } from '../../shared/analysis/PeriodService.js';
 import { TransactionParser } from '../../shared/analysis/TransactionParser.js';
@@ -63,7 +63,7 @@ export default function ({ check }) {
         (currency === 'JPY' ? { rate: 160, rateDate, distanceDays } : { rate: 1, rateDate: null, distanceDays: 0 });
 
     // State one: a rate is there and it is close enough.
-    const grouped = CurrencyService.process(mixed, 'EUR_CONVERTED', yen(3));
+    const grouped = CurrencyService.process(mixed, ALL_CURRENCIES, yen(3));
     check('a rate within the limit converts and says nothing',
         grouped.transactions.length === 3
         // 1200 JPY at 160 JPY per EUR is 7.50 EUR, 900 JPY is 5.625 EUR.
@@ -76,7 +76,7 @@ export default function ({ check }) {
 
     // State two: the only rate on offer lies further away than the limit allows.
     const far = APPROXIMATION_LIMIT_DAYS + 15;
-    const approximate = CurrencyService.process(mixed, 'EUR_CONVERTED', yen(far));
+    const approximate = CurrencyService.process(mixed, ALL_CURRENCIES, yen(far));
     check('a rate beyond the limit still converts, but counts as approximated',
         approximate.transactions.length === 3
         && Math.abs(approximate.transactions[1].displayAmount - 7.5) < 1e-9
@@ -85,9 +85,9 @@ export default function ({ check }) {
         && approximate.excluded.length === 0,
         `${approximate.transactions.filter(t => t.rateApproximate).length} of 3 approximated`);
     check('exactly at the limit nothing is approximated yet, one day past it everything is',
-        CurrencyService.process(mixed, 'EUR_CONVERTED', yen(APPROXIMATION_LIMIT_DAYS))
+        CurrencyService.process(mixed, ALL_CURRENCIES, yen(APPROXIMATION_LIMIT_DAYS))
             .approximated.length === 0
-        && CurrencyService.process(mixed, 'EUR_CONVERTED', yen(APPROXIMATION_LIMIT_DAYS + 1))
+        && CurrencyService.process(mixed, ALL_CURRENCIES, yen(APPROXIMATION_LIMIT_DAYS + 1))
             .approximated.length === 2);
 
     // Point four of the brief: which booking, which rate, how far away, all inspectable.
@@ -102,7 +102,7 @@ export default function ({ check }) {
 
     // State three: the currency has no rate at all and cannot be grouped.
     const baseOnly = (date, currency) => (currency === 'EUR' ? { rate: 1, rateDate: null, distanceDays: 0 } : null);
-    const withoutRates = CurrencyService.process(mixed, 'EUR_CONVERTED', baseOnly);
+    const withoutRates = CurrencyService.process(mixed, ALL_CURRENCIES, baseOnly);
     check('a currency without any rate is left out of the grouped figures entirely',
         withoutRates.transactions.length === 1
         && withoutRates.transactions[0].currency === 'EUR'
@@ -117,12 +117,53 @@ export default function ({ check }) {
         && withoutRates.approximated.length === 0,
         JSON.stringify(withoutRates.excluded));
 
-    const only = CurrencyService.process(mixed, 'JPY_ONLY', baseOnly);
-    check('separated mode keeps natively booked rows, converts nothing and excludes nothing',
+    // Picking one concrete currency: its own rows, its own sum, no rate involved at all - the
+    // lookup here would refuse JPY, which must not matter.
+    const only = CurrencyService.process(mixed, 'JPY', baseOnly);
+    check('one concrete currency keeps its own rows, converts nothing and excludes nothing',
         only.transactions.length === 2
+        && only.transactions.every(t => t.currency === 'JPY')
         && only.transactions[0].displayAmount === 1200
+        && only.transactions[1].displayAmount === 900
+        // 1,200 + 900 yen, summed as yen - never divided by a rate, never mixed with the 100 EUR.
+        && BreakdownService.totals(only.transactions).expense === 2100
         && only.excluded.length === 0
-        && only.approximated.length === 0);
+        && only.approximated.length === 0,
+        `${only.transactions.length} rows, ${BreakdownService.totals(only.transactions).expense} total`);
+
+    // --- What the control may offer -----------------------------------------
+    check('the entries follow the export rather than a fixed list',
+        CurrencyService.selectionsFor(mixed).join(',') === `${ALL_CURRENCIES},EUR,JPY`
+        && CurrencyService.selectionsFor(mixed.filter(t => t.currency !== 'JPY')).length === 0,
+        CurrencyService.selectionsFor(mixed).join(','));
+    check('a currency the export does not hold is not on offer',
+        !CurrencyService.selectionsFor([...mixed, { ...mixed[0], currency: 'CHF' }]).includes('USD')
+        && CurrencyService.selectionsFor([...mixed, { ...mixed[0], currency: 'CHF' }])
+            .join(',') === `${ALL_CURRENCIES},CHF,EUR,JPY`);
+    check('an export booked only in the target currency leaves nothing to choose',
+        CurrencyService.selectionsFor([{ amount: 1, currency: DEFAULT_CURRENCY, date: '2024-02-12' }]).length === 0
+        // A single foreign currency does give a choice: grouped it is converted, on its own it is not.
+        && CurrencyService.selectionsFor([{ amount: 1, currency: 'JPY', date: '2024-02-12' }])
+            .join(',') === `${ALL_CURRENCIES},JPY`);
+    check('an empty export offers nothing at all',
+        CurrencyService.selectionsFor([]).length === 0);
+
+    // A selection outlives both the view and the loaded file.
+    check('a stored selection the export cannot honour falls back to the grouped entry',
+        CurrencyService.normalizeSelection('JPY', mixed) === 'JPY'
+        // Gone with the file it was picked in.
+        && CurrencyService.normalizeSelection('CHF', mixed) === ALL_CURRENCIES
+        // Left over from the version that stored `<CODE>_<MODE>`.
+        && CurrencyService.normalizeSelection('EUR_CONVERTED', mixed) === ALL_CURRENCIES
+        && CurrencyService.normalizeSelection('JPY_ONLY', mixed) === ALL_CURRENCIES
+        && CurrencyService.normalizeSelection(undefined, mixed) === ALL_CURRENCIES,
+        [CurrencyService.normalizeSelection('CHF', mixed), CurrencyService.normalizeSelection('EUR_CONVERTED', mixed)].join(' '));
+    check('and such a leftover is read as grouping, not as an empty filter',
+        CurrencyService.process(mixed, 'EUR_CONVERTED', yen(3)).transactions.length === 3
+        && CurrencyService.parseSelection('EUR_CONVERTED').nativeOnly === false
+        && CurrencyService.parseSelection('EUR_CONVERTED').currency === DEFAULT_CURRENCY
+        && CurrencyService.parseSelection(ALL_CURRENCIES).currency === DEFAULT_CURRENCY
+        && CurrencyService.parseSelection('JPY').nativeOnly === true);
 
     // --- Rate lookup ------------------------------------------------------
     const table = {
