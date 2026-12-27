@@ -26,4 +26,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      # Reports line and branch coverage of the measured layer into the log (README.md).
+      - run: npm run test:coverage

@@ -12,3 +12,6 @@ release/
 # Screenshots the test runner writes when a browser spec crashes
 tests/*-failure.png
 backups/
+
+# Coverage report from npm run test:coverage
+coverage/

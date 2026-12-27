@@ -165,8 +165,9 @@ depends on a fixed version by itself.
 ## Tests and linting
 
 ```sh
-npm run check    # lint, typecheck and tests
-npm test         # the suite on its own
+npm run check         # lint, typecheck and tests
+npm test              # the suite on its own
+npm run test:coverage # the suite, plus how much of the pure modules it ran
 ```
 
 `npm test` runs three layers against one Nuxt build:
@@ -183,6 +184,29 @@ npm test         # the suite on its own
   run.
 
 Around 300 checks in roughly a minute and a half.
+
+### What the coverage numbers cover
+
+`npm run test:coverage` runs the same suite under `NODE_V8_COVERAGE` and prints a table of
+line, branch and function coverage per module, a total, and the same figures as
+`coverage/summary.json`. CI runs this instead of `npm test`, so the numbers are in every run's
+log. Nothing fails on a coverage figure: there is no threshold.
+
+**It measures `shared/analysis` and `shared/parsers`, as run by the unit specs, and nothing
+else.** The api and app specs drive a built Nitro server in a child process; its code is one
+rolled-up bundle, so counting it would report the bundle rather than `server/`, and the child
+is therefore started with coverage switched off. Routes, middleware, pages and components are
+exercised by those specs but not counted anywhere - the number is not a figure for the project.
+A module of the measured set that no unit spec loads is listed as such rather than as 0%, so
+the table says which parts only the upper layers reach.
+
+A line counts when V8 reports an offset for it and it is neither blank nor a comment, and it
+counts as covered when any of its code has been run at least once; a partly executed line, say
+one side of a `??`, therefore counts as covered and shows up under branches instead. Branches
+are V8's blocks: the ranges it tracks inside a function, which is the closest its data gets.
+The reader is `tests/support/coverage.mjs`, roughly 120 lines and no dependency - `c8` would
+be the usual tool, but it depends on majors of `glob` and `minimatch` that carry open
+advisories, so it would have added four findings to remove one.
 
 `npm run lint` covers every source file. `npm run typecheck` type-checks the
 application, including the shared JavaScript modules through their JSDoc.

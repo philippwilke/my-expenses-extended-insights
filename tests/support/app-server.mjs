@@ -12,12 +12,24 @@ const READY_TIMEOUT_MS = 30_000
 let built = false
 
 /**
+ * A measured run (tests/run-with-coverage.mjs) sets NODE_V8_COVERAGE, which every child would
+ * otherwise inherit. The build and the server are rolled-up bundles, so their dumps describe
+ * the bundle rather than `server/`, and they are large: they would cost time and disk for a
+ * number nothing reads.
+ */
+function withoutCoverage() {
+    const environment = { ...process.env }
+    delete environment.NODE_V8_COVERAGE
+    return environment
+}
+
+/**
  * Builds the Nitro server once and starts it against a throwaway data directory, so the API
  * specs run against what a delivery would actually ship rather than a mock.
  */
 export async function startAppServer({ setupToken = 'test-setup-token', dataDir: reuse } = {}) {
     if (!built) {
-        execFileSync('npx', ['nuxt', 'build'], { cwd: ROOT, stdio: 'pipe' })
+        execFileSync('npx', ['nuxt', 'build'], { cwd: ROOT, stdio: 'pipe', env: withoutCoverage() })
         built = true
     }
 
@@ -28,7 +40,7 @@ export async function startAppServer({ setupToken = 'test-setup-token', dataDir:
         cwd: ROOT,
         stdio: 'pipe',
         env: {
-            ...process.env,
+            ...withoutCoverage(),
             // The operating system picks the port and the server reports it back. Picking one
             // here meant a stale server from an earlier spec could still hold it, and the
             // readiness check would then answer from that server's data instead of this one's.
