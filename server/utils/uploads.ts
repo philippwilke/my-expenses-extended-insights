@@ -139,6 +139,6 @@ function parseDay(value: string | undefined): string | undefined {
 }
 
 function buildLabel(source: UploadSource, from: string | undefined, to: string | undefined, rows: number) {
-  const period = from && to ? (from === to ? from : `${from}_${to}`) : 'ohne-datum'
+  const period = from && to ? (from === to ? from : `${from}_${to}`) : 'no-date'
   return `${source}_${period}_${rows}`
 }
