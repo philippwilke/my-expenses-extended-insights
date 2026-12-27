@@ -174,7 +174,7 @@ const STATUS_OF: Record<DiffResult['type'], string> = {
         </ul>
       </aside>
 
-      <section class="results" aria-label="Abgleich">
+      <section class="results" :aria-label="t('resultsRegion')">
         <article
           v-for="(result, index) in results"
           :key="keyOf(result, index)"

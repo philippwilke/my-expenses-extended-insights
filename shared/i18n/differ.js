@@ -13,7 +13,8 @@ export const DIFFER_TRANSLATIONS = {
         noTransactions: "In den gewählten Dateien wurden keine Transaktionen gefunden.",
         readError: "Die Dateien konnten nicht gelesen werden.",
         noAppExport: "Noch kein My-Expenses-Export gespeichert.",
-        noStatementExport: "Noch kein PayPay-Auszug gespeichert."
+        noStatementExport: "Noch kein PayPay-Auszug gespeichert.",
+        resultsRegion: "Abgleichsergebnisse"
     },
     en: {
         overview: "Overview", mismatches: "Mismatches", missingApp: "Missing (App)",
@@ -28,7 +29,8 @@ export const DIFFER_TRANSLATIONS = {
         noTransactions: "No transactions were found in the selected files.",
         readError: "The files could not be read.",
         noAppExport: "No My Expenses export stored yet.",
-        noStatementExport: "No PayPay statement stored yet."
+        noStatementExport: "No PayPay statement stored yet.",
+        resultsRegion: "Comparison results"
     },
     ja: {
         overview: "概要", mismatches: "不一致", missingApp: "アプリに不足",
@@ -43,6 +45,7 @@ export const DIFFER_TRANSLATIONS = {
         noTransactions: "選択したファイルに取引が見つかりませんでした。",
         readError: "ファイルを読み込めませんでした。",
         noAppExport: "My Expenses のエクスポートがまだ保存されていません。",
-        noStatementExport: "PayPay の明細がまだ保存されていません。"
+        noStatementExport: "PayPay の明細がまだ保存されていません。",
+        resultsRegion: "照合結果"
     }
 };
