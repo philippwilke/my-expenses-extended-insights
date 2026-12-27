@@ -69,6 +69,12 @@ Both stages need these, as repository secrets and variables:
 foreign currency from their grouped figures and say so; the separated figures per currency
 still work.
 
+**Stored exports have a ceiling.** The data directory holds at most 200 MB of exports; a
+further upload is refused with 507 until one is deleted. The 10 MB limit on a single file
+bounds one request only, and `auth.json` shares the disk, so a full one would lock the
+account out rather than merely refuse the next export. Set `NUXT_MAX_STORED_BYTES` to match
+the hosting package if 200 MB does not suit it.
+
 **Passkeys are bound to the origin.** `NUXT_WEBAUTHN_ORIGIN` follows `DEV_URL` /
 `PRODUCTION_URL`; changing a stage's address invalidates the passkeys registered there, and
 the password with its TOTP code remains the way back in. The server never reads the origin

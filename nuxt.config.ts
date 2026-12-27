@@ -44,6 +44,10 @@ export default defineNuxtConfig({
      *  own source; it stays on the server now, and past months are cached beside the data. */
     exchangeRateBaseUrl: 'https://api.phiwi.de/exchange-rates/v1/EUR',
     exchangeRateKey: '',
+    /** How many bytes of exports the data directory may hold in total. The per-file limit
+     *  alone cannot stop a signed-in session from filling the disk, and auth.json shares
+     *  that disk, so a full one would also break the account. Sized for the hosting package. */
+    maxStoredBytes: 200 * 1024 * 1024,
   },
 
   nitro: {

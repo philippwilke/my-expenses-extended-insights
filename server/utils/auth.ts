@@ -106,7 +106,7 @@ const RECOVERY_GROUP_LENGTH = 5
 const digestRecoveryCode = (code: string) =>
   createHash('sha256').update(normaliseRecoveryCode(code)).digest('hex')
 
-export const normaliseRecoveryCode = (code: string) =>
+const normaliseRecoveryCode = (code: string) =>
   code.toUpperCase().replace(/[^0-9A-Z]/g, '')
 
 function randomRecoveryCode(): string {

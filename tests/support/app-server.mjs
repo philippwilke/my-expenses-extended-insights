@@ -27,7 +27,7 @@ function withoutCoverage() {
  * Builds the Nitro server once and starts it against a throwaway data directory, so the API
  * specs run against what a delivery would actually ship rather than a mock.
  */
-export async function startAppServer({ setupToken = 'test-setup-token', dataDir: reuse } = {}) {
+export async function startAppServer({ setupToken = 'test-setup-token', dataDir: reuse, maxStoredBytes } = {}) {
     if (!built) {
         execFileSync('npx', ['nuxt', 'build'], { cwd: ROOT, stdio: 'pipe', env: withoutCoverage() })
         built = true
@@ -49,6 +49,8 @@ export async function startAppServer({ setupToken = 'test-setup-token', dataDir:
             NUXT_SESSION_PASSWORD: randomBytes(32).toString('base64url'),
             NUXT_SESSION_COOKIE_SECURE: 'false',
             NUXT_SETUP_TOKEN: setupToken,
+            // Only set when a spec wants a limit it can actually reach; the real one is 200 MB.
+            ...(maxStoredBytes === undefined ? {} : { NUXT_MAX_STORED_BYTES: String(maxStoredBytes) }),
         },
     })
 

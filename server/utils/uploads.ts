@@ -5,7 +5,7 @@ import type { StoredUpload, UploadSource } from '#shared/uploads'
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 const ID_LENGTH = 16
 
-export const UPLOAD_ID_PATTERN = new RegExp(`^[a-f0-9]{${ID_LENGTH}}$`)
+const UPLOAD_ID_PATTERN = new RegExp(`^[a-f0-9]{${ID_LENGTH}}$`)
 
 const uploadsPath = (file = '') => dataPath('uploads', file)
 
@@ -32,6 +32,7 @@ export async function storeUpload(data: Buffer, originalName: string): Promise<S
   }
 
   const id = createHash('sha256').update(data).digest('hex').slice(0, ID_LENGTH)
+  await refuseWhenFull(id, data.byteLength)
   const { rows, from, to } = summarise(text, source)
 
   const upload: StoredUpload = {
@@ -50,6 +51,28 @@ export async function storeUpload(data: Buffer, originalName: string): Promise<S
   await writeFile(uploadsPath(`${id}.csv`), data)
   await writeJsonFile(uploadsPath(`${id}.json`), upload)
   return upload
+}
+
+/**
+ * Turns an upload away when the directory has no room for it. The per-file limit bounds one
+ * request, not a session that keeps sending them, and the data directory also holds auth.json:
+ * a full disk would lock the account out, not merely refuse the next export.
+ *
+ * An id already stored is let through whatever the total: identity is the content hash, so
+ * sending the same export again overwrites its file and adds nothing.
+ */
+async function refuseWhenFull(id: string, incoming: number): Promise<void> {
+  const limit = useRuntimeConfig().maxStoredBytes
+  const stored = await listUploads()
+  if (stored.some((upload) => upload.id === id)) return
+
+  const used = stored.reduce((total, upload) => total + upload.bytes, 0)
+  if (used + incoming > limit) {
+    throw createError({
+      statusCode: 507,
+      statusMessage: 'No room left for another export, delete one first',
+    })
+  }
 }
 
 export async function listUploads(): Promise<StoredUpload[]> {
