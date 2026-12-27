@@ -2,8 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { ACCOUNT_TRANSLATIONS } from '../../shared/i18n/account.js';
 import { CHROME_TRANSLATIONS } from '../../shared/i18n/chrome.js';
 import { DIFFER_TRANSLATIONS } from '../../shared/i18n/differ.js';
+import { FILES_TRANSLATIONS } from '../../shared/i18n/files.js';
 import { INSIGHTS_TRANSLATIONS } from '../../shared/i18n/insights.js';
 import { STATEMENT_TRANSLATIONS } from '../../shared/i18n/statement-parser.js';
 
@@ -11,8 +13,10 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const LANGUAGES = ['de', 'en', 'ja'];
 
 const PACKS = {
+    account: ACCOUNT_TRANSLATIONS,
     chrome: CHROME_TRANSLATIONS,
     differ: DIFFER_TRANSLATIONS,
+    files: FILES_TRANSLATIONS,
     insights: INSIGHTS_TRANSLATIONS,
     statement: STATEMENT_TRANSLATIONS,
 };
@@ -60,4 +64,13 @@ export default async function spec({ check }) {
     const unknown = keysUsedIn(['app/components', 'app/pages', 'app/layouts'])
         .filter((key) => !known.has(key));
     check('every string the pages ask for exists', unknown.length === 0, unknown.join(', '));
+
+    // Four pages used to carry their German in the markup, which left the language switch
+    // without effect on them. A page that asks the translator for nothing is that case again.
+    const untranslated = readdirSync(join(ROOT, 'app/pages'))
+        .filter((name) => name.endsWith('.vue'))
+        .filter((name) => !/\b(?:t|format)\(\s*'/.test(
+            readFileSync(join(ROOT, 'app/pages', name), 'utf8')));
+    check('no page carries its text in the markup', untranslated.length === 0,
+        untranslated.join(', '));
 }

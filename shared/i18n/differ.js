@@ -11,7 +11,9 @@ export const DIFFER_TRANSLATIONS = {
         totalPoints: "Gesparte Punkte:", noData: "Keine Daten",
         missingFiles: "Bitte beide Dateien auswählen.",
         noTransactions: "In den gewählten Dateien wurden keine Transaktionen gefunden.",
-        readError: "Die Dateien konnten nicht gelesen werden."
+        readError: "Die Dateien konnten nicht gelesen werden.",
+        noAppExport: "Noch kein My-Expenses-Export gespeichert.",
+        noStatementExport: "Noch kein PayPay-Auszug gespeichert."
     },
     en: {
         overview: "Overview", mismatches: "Mismatches", missingApp: "Missing (App)",
@@ -24,7 +26,9 @@ export const DIFFER_TRANSLATIONS = {
         totalPoints: "Total Points:", noData: "No data",
         missingFiles: "Please select both files.",
         noTransactions: "No transactions were found in the selected files.",
-        readError: "The files could not be read."
+        readError: "The files could not be read.",
+        noAppExport: "No My Expenses export stored yet.",
+        noStatementExport: "No PayPay statement stored yet."
     },
     ja: {
         overview: "概要", mismatches: "不一致", missingApp: "アプリに不足",
@@ -37,6 +41,8 @@ export const DIFFER_TRANSLATIONS = {
         totalPoints: "合計ポイント:", noData: "データなし",
         missingFiles: "両方のファイルを選択してください。",
         noTransactions: "選択したファイルに取引が見つかりませんでした。",
-        readError: "ファイルを読み込めませんでした。"
+        readError: "ファイルを読み込めませんでした。",
+        noAppExport: "My Expenses のエクスポートがまだ保存されていません。",
+        noStatementExport: "PayPay の明細がまだ保存されていません。"
     }
 };

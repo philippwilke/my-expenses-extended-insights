@@ -124,14 +124,14 @@ const STATUS_OF: Record<DiffResult['type'], string> = {
           v-model="appSelection"
           source="my-expenses"
           :label="t('appFileLabel')"
-          empty-hint="Noch kein My-Expenses-Export gespeichert."
+          :empty-hint="t('noAppExport')"
         />
         <UploadPicker
           v-model="statementSelection"
           source="paypay"
           multiple
           :label="t('stmtFileLabel')"
-          empty-hint="Noch kein PayPay-Auszug gespeichert."
+          :empty-hint="t('noStatementExport')"
         />
       </div>
 

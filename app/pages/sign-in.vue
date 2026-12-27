@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { startAuthentication } from '@simplewebauthn/browser'
+import { ACCOUNT_TRANSLATIONS } from '#shared/i18n/account.js'
+
+const { t } = useI18n(ACCOUNT_TRANSLATIONS)
 
 const { status, refresh } = useAuth()
 const password = ref('')
@@ -30,7 +33,7 @@ async function signIn() {
     }
     await navigateTo('/')
   } catch (cause) {
-    error.value = messageOf(cause, 'Anmeldung fehlgeschlagen.')
+    error.value = messageOf(cause, t('signInFailed'))
   } finally {
     busy.value = false
   }
@@ -49,7 +52,7 @@ async function signInWithPasskey() {
     await refresh()
     await navigateTo('/')
   } catch (cause) {
-    error.value = messageOf(cause, 'Der Passkey konnte nicht verwendet werden.')
+    error.value = messageOf(cause, t('passkeyUnusable'))
   } finally {
     busy.value = false
   }
@@ -59,16 +62,16 @@ async function signInWithPasskey() {
 
 <template>
   <main class="sign-in">
-    <h1>Anmelden</h1>
+    <h1>{{ t('signInTitle') }}</h1>
 
     <form class="card stack" @submit.prevent="signIn">
       <label class="field">
-        <span class="stat-label">Passwort</span>
+        <span class="stat-label">{{ t('password') }}</span>
         <input v-model="password" type="password" autocomplete="current-password" required>
       </label>
 
       <label v-if="!useRecovery" class="field">
-        <span class="stat-label">Code aus der Authenticator-App</span>
+        <span class="stat-label">{{ t('authenticatorCode') }}</span>
         <input
           v-model="code"
           inputmode="numeric"
@@ -80,7 +83,7 @@ async function signInWithPasskey() {
       </label>
 
       <label v-else class="field">
-        <span class="stat-label">Wiederherstellungscode</span>
+        <span class="stat-label">{{ t('recoveryCodeLabel') }}</span>
         <input
           id="recovery-code"
           v-model="recoveryCode"
@@ -90,10 +93,10 @@ async function signInWithPasskey() {
           maxlength="13"
           required
         >
-        <span class="form-hint">Wird dabei verbraucht und lässt sich nicht erneut verwenden.</span>
+        <span class="form-hint">{{ t('recoveryCodeHint') }}</span>
       </label>
 
-      <button type="submit" class="accent-solid button" :disabled="busy">Anmelden</button>
+      <button type="submit" class="accent-solid button" :disabled="busy">{{ t('signIn') }}</button>
 
       <button
         id="toggle-recovery"
@@ -101,17 +104,18 @@ async function signInWithPasskey() {
         class="button button-quiet"
         @click="useRecovery = !useRecovery"
       >
-        {{ useRecovery ? 'Doch mit der Authenticator-App' : 'Authenticator nicht zur Hand?' }}
+        {{ useRecovery ? t('useAuthenticatorInstead') : t('authenticatorMissing') }}
       </button>
 
       <button
         v-if="status?.hasPasskeys"
+        id="passkey-sign-in"
         type="button"
         class="button button-quiet"
         :disabled="busy"
         @click="signInWithPasskey"
       >
-        Mit Passkey anmelden
+        {{ t('signInWithPasskey') }}
       </button>
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>

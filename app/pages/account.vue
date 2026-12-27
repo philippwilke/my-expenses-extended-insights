@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { startRegistration } from '@simplewebauthn/browser'
-import { localeOf } from '#shared/i18n'
+import { ACCOUNT_TRANSLATIONS } from '#shared/i18n/account.js'
 
 interface AccountState {
   recoveryCodesRemaining: number
@@ -9,7 +9,7 @@ interface AccountState {
   passkeys: { id: string, name: string, createdAt: string }[]
 }
 
-const { language } = usePreferences()
+const { t, format, locale } = useI18n(ACCOUNT_TRANSLATIONS)
 const route = useRoute()
 
 const { data: account, refresh } = await useFetch<AccountState>('/api/account')
@@ -41,7 +41,7 @@ async function run(what: string, action: () => Promise<void>) {
     await action()
     await refresh()
   } catch (cause) {
-    error.value = messageOf(cause, 'Das hat nicht geklappt.')
+    error.value = messageOf(cause, t('actionFailed'))
   } finally {
     busy.value = ''
   }
@@ -56,12 +56,12 @@ const addPasskey = () => run('passkey', async () => {
     body: { challengeId, name: passkeyName.value.trim() || 'Passkey', response },
   })
   passkeyName.value = ''
-  done.value = 'Passkey hinterlegt.'
+  done.value = t('passkeyAdded')
 })
 
 const removePasskey = (id: string) => run(`passkey-${id}`, async () => {
   await $fetch(`/api/passkeys/${id}`, { method: 'DELETE' })
-  done.value = 'Passkey entfernt.'
+  done.value = t('passkeyRemoved')
 })
 
 const changePassword = () => run('password', async () => {
@@ -76,7 +76,7 @@ const changePassword = () => run('password', async () => {
   currentPassword.value = ''
   newPassword.value = ''
   passwordCode.value = ''
-  done.value = 'Passwort geändert. Andere Anmeldungen wurden beendet.'
+  done.value = t('passwordChanged')
 })
 
 const issueRecoveryCodes = () => run('recovery', async () => {
@@ -101,7 +101,7 @@ const confirmTotpReplacement = () => run('totp-confirm', async () => {
   await $fetch('/api/account/totp-confirm', { method: 'POST', body: { code: totpCode.value } })
   totpCode.value = ''
   pendingSecret.value = null
-  done.value = 'Die Authenticator-App wurde ersetzt.'
+  done.value = t('authenticatorReplaced')
 })
 
 const abortTotpReplacement = () => run('totp-abort', async () => {
@@ -109,21 +109,20 @@ const abortTotpReplacement = () => run('totp-abort', async () => {
   pendingSecret.value = null
 })
 
-const asDate = (iso: string) => new Date(iso).toLocaleDateString(localeOf(language.value))
+const asDate = (iso: string) => new Date(iso).toLocaleDateString(locale.value)
 
 function copyCodes() {
   navigator.clipboard?.writeText(freshCodes.value.join('\n'))
-  done.value = 'In die Zwischenablage kopiert.'
+  done.value = t('copied')
 }
 </script>
 
 <template>
   <main class="account">
-    <h1>Konto</h1>
+    <h1>{{ t('accountTitle') }}</h1>
 
     <p v-if="spentOnSignIn !== undefined" id="recovery-spent" class="card warning-note" role="status">
-      Mit einem Wiederherstellungscode angemeldet. Es sind noch {{ spentOnSignIn }} übrig —
-      am besten gleich die Authenticator-App neu einrichten und neue Codes erzeugen.
+      {{ format('recoverySpent', { left: String(spentOnSignIn) }) }}
     </p>
 
     <p v-if="done" class="card done-note" role="status">{{ done }}</p>
@@ -131,37 +130,31 @@ function copyCodes() {
 
     <!-- The codes exist in readable form only in this answer; nothing can show them again. -->
     <section v-if="freshCodes.length" id="fresh-codes" class="card" aria-labelledby="codes-title">
-      <h2 id="codes-title" class="card-title">Neue Wiederherstellungscodes</h2>
-      <p class="form-hint">
-        Jetzt notieren oder ausdrucken. Sie lassen sich später nicht erneut anzeigen, und
-        jeder Code gilt genau einmal.
-      </p>
+      <h2 id="codes-title" class="card-title">{{ t('freshCodesTitle') }}</h2>
+      <p class="form-hint">{{ t('freshCodesHint') }}</p>
       <ol class="code-sheet">
         <li v-for="recoveryCode in freshCodes" :key="recoveryCode">{{ recoveryCode }}</li>
       </ol>
       <div class="actions">
-        <button type="button" class="button button-quiet" @click="copyCodes">Kopieren</button>
+        <button type="button" class="button button-quiet" @click="copyCodes">{{ t('copy') }}</button>
         <button type="button" class="accent-solid button" @click="freshCodes = []">
-          Notiert, ausblenden
+          {{ t('codesNotedHide') }}
         </button>
       </div>
     </section>
 
     <section class="card" aria-labelledby="passkeys-title">
-      <h2 id="passkeys-title" class="card-title">Passkeys</h2>
-      <p class="form-hint">
-        Ein Passkey meldet ohne Passwort und ohne Code an — gebunden an dieses Gerät
-        beziehungsweise den Schlüsselbund, in dem er liegt.
-      </p>
+      <h2 id="passkeys-title" class="card-title">{{ t('passkeysTitle') }}</h2>
+      <p class="form-hint">{{ t('passkeysHint') }}</p>
 
-      <p v-if="!account?.passkeys.length" class="empty-note">Noch kein Passkey hinterlegt.</p>
+      <p v-if="!account?.passkeys.length" class="empty-note">{{ t('noPasskeys') }}</p>
       <div v-else class="table-scroll">
         <table id="passkey-table" class="data-table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Hinterlegt am</th>
-              <th scope="col"><span class="visually-hidden">Entfernen</span></th>
+              <th scope="col">{{ t('nameColumn') }}</th>
+              <th scope="col">{{ t('addedOnColumn') }}</th>
+              <th scope="col"><span class="visually-hidden">{{ t('remove') }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -176,7 +169,7 @@ function copyCodes() {
                   :disabled="busy === `passkey-${passkey.id}`"
                   @click="removePasskey(passkey.id)"
                 >
-                  Entfernen
+                  {{ t('remove') }}
                 </button>
               </td>
             </tr>
@@ -186,24 +179,29 @@ function copyCodes() {
 
       <form class="inline-form" @submit.prevent="addPasskey">
         <label class="field">
-          <span class="stat-label">Name für das Gerät</span>
-          <input id="passkey-name" v-model="passkeyName" placeholder="Telefon" maxlength="60">
+          <span class="stat-label">{{ t('deviceName') }}</span>
+          <input
+            id="passkey-name"
+            v-model="passkeyName"
+            :placeholder="t('devicePlaceholder')"
+            maxlength="60"
+          >
         </label>
         <button id="add-passkey" type="submit" class="accent-solid button" :disabled="busy === 'passkey'">
-          Passkey hinterlegen
+          {{ t('addPasskey') }}
         </button>
       </form>
     </section>
 
     <section class="card" aria-labelledby="password-title">
-      <h2 id="password-title" class="card-title">Passwort ändern</h2>
+      <h2 id="password-title" class="card-title">{{ t('changePasswordTitle') }}</h2>
       <form class="stack" @submit.prevent="changePassword">
         <label class="field">
-          <span class="stat-label">Bisheriges Passwort</span>
+          <span class="stat-label">{{ t('currentPassword') }}</span>
           <input v-model="currentPassword" type="password" autocomplete="current-password" required>
         </label>
         <label class="field">
-          <span class="stat-label">Neues Passwort</span>
+          <span class="stat-label">{{ t('newPassword') }}</span>
           <input
             id="new-password"
             v-model="newPassword"
@@ -214,72 +212,70 @@ function copyCodes() {
           >
         </label>
         <label class="field">
-          <span class="stat-label">Code aus der Authenticator-App</span>
+          <span class="stat-label">{{ t('authenticatorCode') }}</span>
           <input v-model="passwordCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
         </label>
-        <button type="submit" class="accent-solid button" :disabled="busy === 'password'">
-          Passwort ändern
+        <button
+          id="change-password"
+          type="submit"
+          class="accent-solid button"
+          :disabled="busy === 'password'"
+        >
+          {{ t('changePasswordTitle') }}
         </button>
-        <p class="form-hint">Beendet alle anderen angemeldeten Sitzungen.</p>
+        <p class="form-hint">{{ t('changePasswordHint') }}</p>
       </form>
     </section>
 
     <section class="card" aria-labelledby="recovery-title">
-      <h2 id="recovery-title" class="card-title">Wiederherstellungscodes</h2>
+      <h2 id="recovery-title" class="card-title">{{ t('recoveryCodesTitle') }}</h2>
       <p id="recovery-count" class="form-hint">
-        Noch {{ account?.recoveryCodesRemaining ?? 0 }} von
-        {{ account?.recoveryCodesIssued ?? 0 }} Codes unverbraucht.
+        {{ format('recoveryCodesLeft', {
+          left: account?.recoveryCodesRemaining ?? 0,
+          issued: account?.recoveryCodesIssued ?? 0,
+        }) }}
       </p>
       <form class="stack" @submit.prevent="issueRecoveryCodes">
         <label class="field">
-          <span class="stat-label">Passwort</span>
+          <span class="stat-label">{{ t('password') }}</span>
           <input v-model="recoveryPassword" type="password" autocomplete="current-password" required>
         </label>
         <label class="field">
-          <span class="stat-label">Code aus der Authenticator-App</span>
+          <span class="stat-label">{{ t('authenticatorCode') }}</span>
           <input v-model="recoveryTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
         </label>
         <button id="issue-codes" type="submit" class="accent-solid button" :disabled="busy === 'recovery'">
-          Neue Codes erzeugen
+          {{ t('issueCodes') }}
         </button>
-        <p class="form-hint">Macht alle bisherigen Codes ungültig.</p>
+        <p class="form-hint">{{ t('issueCodesHint') }}</p>
       </form>
     </section>
 
     <section class="card" aria-labelledby="totp-title">
-      <h2 id="totp-title" class="card-title">Authenticator-App ersetzen</h2>
+      <h2 id="totp-title" class="card-title">{{ t('replaceAuthenticatorTitle') }}</h2>
 
       <template v-if="!pendingSecret && !account?.totpPending">
-        <p class="form-hint">
-          Für ein neues Telefon. Der bisherige Zugang bleibt gültig, bis der neue
-          bestätigt ist.
-        </p>
+        <p class="form-hint">{{ t('replaceAuthenticatorHint') }}</p>
         <form class="stack" @submit.prevent="startTotpReplacement">
           <label class="field">
-            <span class="stat-label">Passwort</span>
+            <span class="stat-label">{{ t('password') }}</span>
             <input v-model="totpPassword" type="password" autocomplete="current-password" required>
           </label>
           <button id="start-totp" type="submit" class="accent-solid button" :disabled="busy === 'totp'">
-            Neuen Schlüssel anzeigen
+            {{ t('showNewSecret') }}
           </button>
         </form>
       </template>
 
       <template v-else>
-        <p v-if="pendingSecret" class="form-hint">
-          Diesen Schlüssel in der Authenticator-App hinterlegen und den angezeigten Code
-          eintragen. Erst dann gilt der neue Zugang.
-        </p>
-        <p v-else class="form-hint">
-          Ein Wechsel wurde begonnen, aber nicht bestätigt. Der Schlüssel wird nicht erneut
-          angezeigt — den Wechsel abbrechen und neu beginnen.
-        </p>
+        <p v-if="pendingSecret" class="form-hint">{{ t('pendingSecretHint') }}</p>
+        <p v-else class="form-hint">{{ t('pendingUnconfirmedHint') }}</p>
 
         <code v-if="pendingSecret" class="secret-code">{{ pendingSecret.secret }}</code>
 
         <form v-if="pendingSecret" class="stack" @submit.prevent="confirmTotpReplacement">
           <label class="field">
-            <span class="stat-label">Code aus der neuen App</span>
+            <span class="stat-label">{{ t('newAppCode') }}</span>
             <input
               id="totp-confirm-code"
               v-model="totpCode"
@@ -289,13 +285,18 @@ function copyCodes() {
               required
             >
           </label>
-          <button type="submit" class="accent-solid button" :disabled="busy === 'totp-confirm'">
-            Wechsel bestätigen
+          <button
+            id="confirm-totp"
+            type="submit"
+            class="accent-solid button"
+            :disabled="busy === 'totp-confirm'"
+          >
+            {{ t('confirmReplacement') }}
           </button>
         </form>
 
         <button id="abort-totp" type="button" class="button button-quiet" @click="abortTotpReplacement">
-          Wechsel abbrechen
+          {{ t('abortReplacement') }}
         </button>
       </template>
     </section>

@@ -118,7 +118,9 @@ export const INSIGHTS_TRANSLATIONS = {
             netTitle: "Ersparnis",
             expenseByCat: "Ausgaben nach Kategorie",
             tableTitle: "Zusammenfassung",
-            detailedCategoryTitle: "Detaillierte Kategorie-Ansicht"
+            detailedCategoryTitle: "Detaillierte Kategorie-Ansicht",
+            noExportStored: "Noch kein My-Expenses-Export gespeichert. Unter „Dateien“ einen hochladen.",
+            rowCount: "{count} Zeilen"
         },
         en: {
             pageTitle: "My Expenses - Extended Insight",
@@ -235,7 +237,9 @@ export const INSIGHTS_TRANSLATIONS = {
             netTitle: "Savings",
             expenseByCat: "Expenses by Category",
             tableTitle: "Summary",
-            detailedCategoryTitle: "Detailed Category View"
+            detailedCategoryTitle: "Detailed Category View",
+            noExportStored: "No My Expenses export stored yet. Upload one under “Files”.",
+            rowCount: "{count} rows"
         },
         ja: {
             pageTitle: "My Expenses - 詳細な洞察",
@@ -352,6 +356,8 @@ export const INSIGHTS_TRANSLATIONS = {
             netTitle: "貯蓄",
             expenseByCat: "カテゴリー別支出",
             tableTitle: "概要",
-            detailedCategoryTitle: "詳細カテゴリー表示"
+            detailedCategoryTitle: "詳細カテゴリー表示",
+            noExportStored: "My Expenses のエクスポートがまだ保存されていません。「ファイル」からアップロードしてください。",
+            rowCount: "{count} 行"
         }
     }

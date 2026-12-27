@@ -15,9 +15,3 @@ export interface StoredUpload {
 }
 
 export type UploadSource = 'my-expenses' | 'paypay' | 'unknown'
-
-export const UPLOAD_SOURCE_LABELS: Record<UploadSource, string> = {
-  'my-expenses': 'My Expenses',
-  paypay: 'PayPay',
-  unknown: 'Unbekannt',
-}

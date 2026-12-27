@@ -108,14 +108,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <h2 class="card-title">{{ t('uploadCsvTitle') }}</h2>
       <p class="form-hint">{{ t('uploadCsvSubtitle') }}</p>
 
-      <p v-if="!available.length" class="empty-note">
-        Noch kein My-Expenses-Export gespeichert. Unter „Dateien“ einen hochladen.
-      </p>
+      <p v-if="!available.length" class="empty-note">{{ t('noExportStored') }}</p>
       <ul v-else class="picker-list">
         <li v-for="upload in available" :key="upload.id">
           <button type="button" class="picker-row" :data-upload="upload.id" @click="load(upload.id, upload.label)">
             <span class="picker-label">{{ upload.label }}</span>
-            <span class="picker-meta">{{ upload.rows }} Zeilen</span>
+            <span class="picker-meta">{{ format('rowCount', { count: upload.rows }) }}</span>
           </button>
         </li>
       </ul>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { ACCOUNT_TRANSLATIONS } from '#shared/i18n/account.js'
+
 const { refresh } = useAuth()
+const { t } = useI18n(ACCOUNT_TRANSLATIONS)
 
 const step = ref<'password' | 'authenticator'>('password')
 const token = ref('')
@@ -23,7 +26,7 @@ async function start() {
     otpauthUri.value = result.otpauthUri
     step.value = 'authenticator'
   } catch (cause) {
-    error.value = messageOf(cause, 'Die Einrichtung konnte nicht gestartet werden.')
+    error.value = messageOf(cause, t('setupFailed'))
   } finally {
     busy.value = false
   }
@@ -42,7 +45,7 @@ async function confirm() {
     // The codes exist in readable form only in this answer, so the account waits behind them.
     issued.value = recoveryCodes
   } catch (cause) {
-    error.value = messageOf(cause, 'Der Code stimmt nicht.')
+    error.value = messageOf(cause, t('codeWrong'))
   } finally {
     busy.value = false
   }
@@ -52,16 +55,12 @@ async function confirm() {
 
 <template>
   <main class="setup">
-    <h1>Konto einrichten</h1>
+    <h1>{{ t('setupTitle') }}</h1>
 
     <!-- The codes are readable only here, so the account waits behind them being noted. -->
     <section v-if="issued.length" id="setup-codes" class="card stack">
-      <h2 class="card-title">Wiederherstellungscodes</h2>
-      <p class="form-hint">
-        Jetzt notieren oder ausdrucken: Jeder Code meldet einmal an, falls die
-        Authenticator-App einmal nicht zur Hand ist. Sie lassen sich später nicht erneut
-        anzeigen — nur durch neue ersetzen.
-      </p>
+      <h2 class="card-title">{{ t('recoveryCodesTitle') }}</h2>
+      <p class="form-hint">{{ t('setupCodesHint') }}</p>
       <ol class="code-sheet">
         <li v-for="recoveryCode in issued" :key="recoveryCode">{{ recoveryCode }}</li>
       </ol>
@@ -71,46 +70,41 @@ async function confirm() {
         class="accent-solid button"
         @click="navigateTo('/')"
       >
-        Notiert, weiter zur Anwendung
+        {{ t('codesNoted') }}
       </button>
     </section>
 
     <form v-else-if="step === 'password'" class="card stack" @submit.prevent="start">
-      <p class="form-hint">
-        Einmalig: das Einrichtungs-Token aus den Stage-Einstellungen und ein Passwort.
-      </p>
+      <p class="form-hint">{{ t('setupIntro') }}</p>
 
       <label class="field">
-        <span class="stat-label">Einrichtungs-Token</span>
+        <span class="stat-label">{{ t('setupToken') }}</span>
         <input v-model="token" type="password" required>
       </label>
 
       <label class="field">
-        <span class="stat-label">Passwort, mindestens 12 Zeichen</span>
+        <span class="stat-label">{{ t('passwordAtLeast12') }}</span>
         <input v-model="password" type="password" autocomplete="new-password" minlength="12" required>
       </label>
 
-      <button type="submit" class="accent-solid button" :disabled="busy">Weiter</button>
+      <button type="submit" class="accent-solid button" :disabled="busy">{{ t('continueLabel') }}</button>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     </form>
 
     <form v-else class="card stack" @submit.prevent="confirm">
-      <p class="form-hint">
-        Diesen Schlüssel in einer Authenticator-App hinterlegen und den angezeigten Code
-        eingeben. Erst damit wird das Konto nutzbar.
-      </p>
+      <p class="form-hint">{{ t('authenticatorIntro') }}</p>
 
       <p class="secret-code">{{ secret }}</p>
       <p class="form-hint">
-        <a :href="otpauthUri">Direkt in der App öffnen</a>
+        <a :href="otpauthUri">{{ t('openInApp') }}</a>
       </p>
 
       <label class="field">
-        <span class="stat-label">Code aus der App</span>
+        <span class="stat-label">{{ t('appCode') }}</span>
         <input v-model="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
       </label>
 
-      <button type="submit" class="accent-solid button" :disabled="busy">Bestätigen</button>
+      <button type="submit" class="accent-solid button" :disabled="busy">{{ t('confirmLabel') }}</button>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     </form>
   </main>

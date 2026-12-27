@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { StoredUpload, UploadSource } from '#shared/uploads'
+import { FILES_TRANSLATIONS } from '#shared/i18n/files.js'
 
 const props = defineProps<{
   source: UploadSource
@@ -9,6 +10,8 @@ const props = defineProps<{
 }>()
 
 const selected = defineModel<string[]>({ default: () => [] })
+
+const { t, format } = useI18n(FILES_TRANSLATIONS)
 
 const { data: uploads, refresh } = await useFetch<StoredUpload[]>('/api/uploads')
 const matching = computed(() => (uploads.value ?? []).filter((u) => u.source === props.source))
@@ -33,7 +36,7 @@ async function upload(files: FileList | null | undefined) {
     selected.value = props.multiple ? [...new Set([...selected.value, ...stored])] : stored.slice(-1)
   } catch (cause) {
     error.value = (cause as { data?: { statusMessage?: string } }).data?.statusMessage
-      ?? 'Die Datei konnte nicht gespeichert werden.'
+      ?? t('saveFailed')
   } finally {
     busy.value = false
   }
@@ -67,7 +70,7 @@ const inputId = useId()
             @change="toggle(file.id)"
           >
           <span class="picker-label">{{ file.label }}</span>
-          <span class="picker-meta">{{ file.rows }} Zeilen</span>
+          <span class="picker-meta">{{ format('rowCount', { count: file.rows }) }}</span>
         </label>
       </li>
     </ul>
@@ -80,9 +83,9 @@ const inputId = useId()
       hidden
       @change="upload(($event.target as HTMLInputElement).files)"
     >
-    <label :for="inputId" class="accent-text picker-add">Weitere CSV hinzufügen</label>
+    <label :for="inputId" class="accent-text picker-add">{{ t('addAnotherCsv') }}</label>
 
-    <p v-if="busy" class="form-hint">Wird gespeichert …</p>
+    <p v-if="busy" class="form-hint">{{ t('saving') }}</p>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
   </fieldset>
 </template>

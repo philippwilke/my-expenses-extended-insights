@@ -47,7 +47,9 @@ redraws.
 
 Theme and language are kept under the `theme` and `language` keys in
 `localStorage` and applied by a client plugin before the first paint. German,
-English and Japanese are supported; the default follows the browser.
+English and Japanese are supported; the default follows the browser. Every page
+reads its text from a pack under `shared/i18n/`, so a language change rewrites
+all of them - `tests/unit/i18n.mjs` refuses a page that holds text of its own.
 
 ## Signing in
 
@@ -162,10 +164,11 @@ npm test         # the suite on its own
   instance with its own data directory, so one spec's account and uploads cannot
   leak into the next.
 - **app** - the pages in headless Chromium against that same server: the whole
-  account flow, storing and deleting exports, every insights view and filter,
-  both statement formats and the reconciliation run.
+  account flow, storing and deleting exports, the language switch on every page,
+  every insights view and filter, both statement formats and the reconciliation
+  run.
 
-Around 180 checks in roughly a minute.
+Around 300 checks in roughly a minute and a half.
 
 `npm run lint` covers every source file. `npm run typecheck` type-checks the
 application, including the shared JavaScript modules through their JSDoc.

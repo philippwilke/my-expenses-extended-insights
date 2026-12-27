@@ -65,12 +65,12 @@ export default async function ({ page, server, check }) {
         await page.locator('#recovery-count').innerText())
 
     // --- Passkeys ---------------------------------------------------------
-    await page.fill('#passkey-name', 'Testgerät')
+    await page.fill('#passkey-name', 'Test device')
     await page.click('#add-passkey')
     await page.waitForSelector('#passkey-table')
     check('a passkey can be registered and is listed under its name',
         (await page.locator('#passkey-table tbody tr').count()) === 1
-        && (await page.locator('#passkey-table tbody td').first().innerText()) === 'Testgerät')
+        && (await page.locator('#passkey-table tbody td').first().innerText()) === 'Test device')
 
     const stored = await client.send('WebAuthn.getCredentials', { authenticatorId })
     check('the authenticator really holds a credential for this site',
@@ -78,7 +78,7 @@ export default async function ({ page, server, check }) {
 
     await page.click('#sign-out')
     await page.waitForURL('**/sign-in')
-    await page.click('button:has-text("Passkey")')
+    await page.click('#passkey-sign-in')
     await page.waitForSelector('.dropzone')
     check('the registered passkey signs in without password or code', true)
 
@@ -101,7 +101,7 @@ export default async function ({ page, server, check }) {
     const reissued = await page.locator('#fresh-codes .code-sheet li').allInnerTexts()
     check('a new sheet can be issued and is shown once', reissued.length === 10)
     check('issuing a sheet resets the count',
-        (await page.locator('#recovery-count').innerText()).includes('10 von 10'),
+        /10\D+10/.test(await page.locator('#recovery-count').innerText()),
         await page.locator('#recovery-count').innerText())
 
     await page.click('#sign-out')
@@ -134,12 +134,12 @@ export default async function ({ page, server, check }) {
     check('replacing the second factor offers a new key', /^[A-Z2-7]{16,}$/.test(replacement))
 
     await page.fill('#totp-confirm-code', '000000')
-    await page.click('button:has-text("Wechsel bestätigen")')
+    await page.click('#confirm-totp')
     await page.waitForSelector('.form-error')
     check('a wrong code leaves the old authenticator in charge', true)
 
     await page.fill('#totp-confirm-code', codeFor(replacement))
-    await page.click('button:has-text("Wechsel bestätigen")')
+    await page.click('#confirm-totp')
     await page.waitForSelector('.done-note')
 
     await page.click('#sign-out')
@@ -162,7 +162,7 @@ export default async function ({ page, server, check }) {
     await page.fill('input[autocomplete=current-password] >> nth=0', PASSWORD)
     await page.fill('#new-password', NEW_PASSWORD)
     await page.fill('input[pattern="[0-9]{6}"] >> nth=0', codeFor(replacement, STEP_MS))
-    await page.click('button:has-text("Passwort ändern")')
+    await page.click('#change-password')
     await page.waitForSelector('.done-note')
     check('the password can be changed and the page says so',
         (await page.locator('.done-note').innerText()).length > 0)
