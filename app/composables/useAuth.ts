@@ -17,7 +17,7 @@ export function useAuth() {
   async function signOut() {
     await $fetch('/api/auth/logout', { method: 'POST' })
     await refresh()
-    await navigateTo('/anmelden')
+    await navigateTo('/sign-in')
   }
 
   return { status, refresh, signOut }

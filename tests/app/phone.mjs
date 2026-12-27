@@ -42,7 +42,7 @@ export default async function ({ page, server, fixtures, check }) {
     await signIn(page, server)
     await storeUploads(page, [join(fixtures, 'my-expenses.csv')])
 
-    await page.click('a[href="/einblicke"]')
+    await page.click('a[href="/insights"]')
     await page.waitForSelector('#upload-section')
     await page.click('.picker-row')
     await page.waitForSelector('#dashboard-view')

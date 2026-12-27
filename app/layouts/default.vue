@@ -8,10 +8,10 @@ const { t } = useI18n(CHROME_TRANSLATIONS)
 
 const NAV = [
   { to: '/', key: 'files' },
-  { to: '/einblicke', key: 'insights' },
-  { to: '/kontoauszug', key: 'statement' },
-  { to: '/abgleich', key: 'reconciliation' },
-  { to: '/konto', key: 'account' },
+  { to: '/insights', key: 'insights' },
+  { to: '/statement', key: 'statement' },
+  { to: '/reconcile', key: 'reconciliation' },
+  { to: '/account', key: 'account' },
 ]
 </script>
 

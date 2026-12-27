@@ -10,7 +10,7 @@ export default async function ({ page, server, fixtures, check }) {
         join(fixtures, 'paypay-statement-2.csv'),
     ])
 
-    await page.click('a[href="/abgleich"]')
+    await page.click('a[href="/reconcile"]')
     await page.waitForSelector('.sources')
 
     const pickers = page.locator('.picker')

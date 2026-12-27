@@ -9,8 +9,8 @@ it runs on netcup through the same release workflows as the other projects here.
 
 ```
 app/                        What the browser renders
-├── pages/                  anmelden, einrichten, index (files), einblicke,
-│                           kontoauszug, abgleich
+├── pages/                  sign-in, setup, index (files), insights,
+│                           statement, reconcile
 ├── components/             KpiTiles, DashboardPanel, CashflowPanel,
 │                           TimelinePanel, ComparisonPanel, TransactionsPanel,
 │                           LineChart, UploadPicker
@@ -51,9 +51,9 @@ English and Japanese are supported; the default follows the browser.
 
 ## Signing in
 
-The first start has no account. `/einrichten` takes a setup token
+The first start has no account. `/setup` takes a setup token
 (`NUXT_SETUP_TOKEN`) and a password, then shows the TOTP secret to scan once.
-From then on `/anmelden` takes the password plus a six-digit code, or a passkey
+From then on `/sign-in` takes the password plus a six-digit code, or a passkey
 registered under `/`. A used code cannot be used again, and attempts are rate
 limited.
 
@@ -67,7 +67,7 @@ which makes uploading the same file twice a no-op, and it is labelled from what
 is inside it - `my-expenses_2024-01-15_2025-03-30_19` - with the original
 filename kept only for display. Each one can be deleted again.
 
-### Insights (`/einblicke`)
+### Insights (`/insights`)
 
 Reads a stored My Expenses export across five views:
 
@@ -114,7 +114,7 @@ Export from the app with these settings so the parser recognises the columns.
 The parser needs a date column plus either an amount column or an
 income/expense pair; it reports what is missing if a file does not have them.
 
-### Statement parser (`/kontoauszug`)
+### Statement parser (`/statement`)
 
 Reads a bank statement: PDF statements from Triodos Bank and Hanseatic Bank, and
 PayPay CSV exports. The bank is recognised against a whitespace-collapsed copy
@@ -123,7 +123,7 @@ date filter is prefilled from the bookings themselves rather than from the
 declared period - a booking whose value date falls outside that period is still
 shown.
 
-### Reconciliation (`/abgleich`)
+### Reconciliation (`/reconcile`)
 
 Compares a My Expenses export against one or more PayPay statements and reports
 matches, amount mismatches, bookings only in the app and bookings missing from

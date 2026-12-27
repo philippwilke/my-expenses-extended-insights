@@ -29,7 +29,7 @@ export default async function ({ page, server, check }) {
         await signIn(page, server)
         await storeUploads(page, [file])
 
-        await page.click('a[href="/einblicke"]')
+        await page.click('a[href="/insights"]')
         await page.waitForSelector('#upload-section')
         await page.click('.picker-row')
         await page.waitForSelector('#dashboard-view')

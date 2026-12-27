@@ -25,7 +25,7 @@ async function signIn() {
     await refresh()
     // A spent code is gone; say how many are left before the page changes under them.
     if (result.usedRecoveryCode) {
-      await navigateTo(`/konto?verbraucht=${result.recoveryCodesLeft}`)
+      await navigateTo(`/account?used=${result.recoveryCodesLeft}`)
       return
     }
     await navigateTo('/')

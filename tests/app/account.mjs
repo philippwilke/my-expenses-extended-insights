@@ -1,110 +1,188 @@
-import { join } from 'node:path'
 import { Secret, TOTP } from 'otpauth'
+import { signIn } from '../support/sign-in.mjs'
 
-/**
- * The whole run takes well under a step, and the code used at setup cannot be replayed, so
- * signing in later asks for the next step's code - still inside the drift window.
- */
+const STEP_MS = 30_000
+
 const codeFor = (secret, offsetMs = 0) =>
     new TOTP({ algorithm: 'SHA1', digits: 6, period: 30, secret: Secret.fromBase32(secret) })
         .generate({ timestamp: Date.now() + offsetMs })
 
-/** The whole way in and back out, through the pages a person actually uses. */
-export default async function ({ page, server, fixtures, check }) {
-    await page.goto(`${server.base}/`, { waitUntil: 'networkidle' })
-    check('without an account every page leads to the setup',
-        new URL(page.url()).pathname === '/einrichten', new URL(page.url()).pathname)
+/**
+ * A used code cannot be replayed and the drift window is one step wide, so a secret yields
+ * only two codes before real time has to pass. Waiting to the next boundary is the cheapest
+ * way to get another - under 30 seconds, and only where a spec genuinely needs a third code.
+ */
+const waitForNextStep = () =>
+    new Promise((resolve) => setTimeout(resolve, STEP_MS - (Date.now() % STEP_MS) + 1_000))
 
-    await page.fill('input[type=password] >> nth=0', server.setupToken)
-    await page.fill('input[type=password] >> nth=1', 'ein-langes-passwort')
+/**
+ * Chromium can act as an authenticator, which is the only way to drive a passkey end to end:
+ * the real thing asks the operating system and never answers a script.
+ */
+async function withVirtualAuthenticator(page) {
+    const client = await page.context().newCDPSession(page)
+    await client.send('WebAuthn.enable')
+    const { authenticatorId } = await client.send('WebAuthn.addVirtualAuthenticator', {
+        options: {
+            protocol: 'ctap2',
+            transport: 'internal',
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: true,
+        },
+    })
+    return { client, authenticatorId }
+}
+
+const PASSWORD = 'ein-langes-passwort'
+const NEW_PASSWORD = 'ein-anderes-langes-passwort'
+
+const signInWith = async (page, password, code) => {
+    await page.fill('input[type=password]', password)
+    await page.fill('input[inputmode=numeric]', code)
     await page.click('button[type=submit]')
+}
+
+const signInWithRecovery = async (page, password, recoveryCode) => {
+    await page.click('#toggle-recovery')
+    await page.fill('input[type=password]', password)
+    await page.fill('#recovery-code', recoveryCode)
+    await page.click('button[type=submit]')
+}
+
+/** Managing the account: passkeys, recovery codes, the second factor and the password. */
+export default async function ({ page, server, check }) {
+    const { secret, recoveryCodes } = await signIn(page, server)
+    const { client, authenticatorId } = await withVirtualAuthenticator(page)
+
+    await page.click('a[href="/account"]')
+    await page.waitForSelector('#passkey-name')
+
+    check('a fresh account lists no passkey', (await page.locator('.empty-note').count()) === 1)
+    check('the sheet handed out at setup is accounted for',
+        (await page.locator('#recovery-count').innerText()).includes('10'),
+        await page.locator('#recovery-count').innerText())
+
+    // --- Passkeys ---------------------------------------------------------
+    await page.fill('#passkey-name', 'Testgerät')
+    await page.click('#add-passkey')
+    await page.waitForSelector('#passkey-table')
+    check('a passkey can be registered and is listed under its name',
+        (await page.locator('#passkey-table tbody tr').count()) === 1
+        && (await page.locator('#passkey-table tbody td').first().innerText()) === 'Testgerät')
+
+    const stored = await client.send('WebAuthn.getCredentials', { authenticatorId })
+    check('the authenticator really holds a credential for this site',
+        stored.credentials.length === 1)
+
+    await page.click('#sign-out')
+    await page.waitForURL('**/sign-in')
+    await page.click('button:has-text("Passkey")')
+    await page.waitForSelector('.dropzone')
+    check('the registered passkey signs in without password or code', true)
+
+    // --- Recovery codes ---------------------------------------------------
+    await page.click('#sign-out')
+    await page.waitForURL('**/sign-in')
+    await signInWithRecovery(page, PASSWORD, recoveryCodes[0])
+    // Waiting for the notice, not just the address: the route changes before it renders.
+    await page.waitForSelector('#recovery-spent')
+    check('a recovery code signs in when the authenticator is not at hand',
+        (await page.locator('#recovery-spent').count()) === 1)
+    check('and the page says how many are left',
+        (await page.locator('#recovery-spent').innerText()).includes('9'),
+        await page.locator('#recovery-spent').innerText())
+
+    await page.fill('input[autocomplete=current-password] >> nth=1', PASSWORD)
+    await page.fill('input[pattern="[0-9]{6}"] >> nth=1', codeFor(secret, STEP_MS))
+    await page.click('#issue-codes')
+    await page.waitForSelector('#fresh-codes')
+    const reissued = await page.locator('#fresh-codes .code-sheet li').allInnerTexts()
+    check('a new sheet can be issued and is shown once', reissued.length === 10)
+    check('issuing a sheet resets the count',
+        (await page.locator('#recovery-count').innerText()).includes('10 von 10'),
+        await page.locator('#recovery-count').innerText())
+
+    await page.click('#sign-out')
+    await page.waitForURL('**/sign-in')
+    await signInWithRecovery(page, PASSWORD, recoveryCodes[1])
+    await page.waitForSelector('.form-error')
+    check('a code from the replaced sheet no longer works', true)
+
+    await page.fill('#recovery-code', reissued[0])
+    await page.click('button[type=submit]')
+    await page.waitForSelector('#recovery-spent')
+    check('one from the new sheet does', true)
+
+    await page.click('#sign-out')
+    await page.waitForURL('**/sign-in')
+    await signInWithRecovery(page, PASSWORD, reissued[0])
+    await page.waitForSelector('.form-error')
+    check('and it cannot be used a second time', true)
+
+    await page.fill('#recovery-code', reissued[1])
+    await page.click('button[type=submit]')
+    await page.waitForSelector('#recovery-spent')
+
+    // --- Replacing the second factor --------------------------------------
+    await page.fill('input[autocomplete=current-password] >> nth=2', PASSWORD)
+    await page.click('#start-totp')
     await page.waitForSelector('.secret-code')
 
-    const secret = (await page.locator('.secret-code').innerText()).trim()
-    check('the setup hands over a key to scan', /^[A-Z2-7]{16,}$/.test(secret), secret.slice(0, 10))
+    const replacement = (await page.locator('.secret-code').innerText()).trim()
+    check('replacing the second factor offers a new key', /^[A-Z2-7]{16,}$/.test(replacement))
 
-    await page.fill('input[inputmode=numeric]', '000000')
-    await page.click('button[type=submit]')
+    await page.fill('#totp-confirm-code', '000000')
+    await page.click('button:has-text("Wechsel bestätigen")')
     await page.waitForSelector('.form-error')
-    check('a wrong code is refused and said so',
-        (await page.locator('.form-error').innerText()).length > 0,
-        await page.locator('.form-error').innerText())
+    check('a wrong code leaves the old authenticator in charge', true)
 
-    await page.fill('input[inputmode=numeric]', codeFor(secret))
-    await page.click('button[type=submit]')
+    await page.fill('#totp-confirm-code', codeFor(replacement))
+    await page.click('button:has-text("Wechsel bestätigen")')
+    await page.waitForSelector('.done-note')
 
-    // The account is only reachable past the one screen the recovery codes ever appear on.
-    await page.waitForSelector('#setup-codes')
-    const recoveryCodes = await page.locator('#setup-codes .code-sheet li').allInnerTexts()
-    check('setting up hands over a sheet of recovery codes',
-        recoveryCodes.length === 10 && recoveryCodes.every((code) => /^[0-9A-Z]{5}-[0-9A-Z]{5}$/.test(code)),
-        recoveryCodes[0])
-    check('no code of the sheet repeats', new Set(recoveryCodes).size === recoveryCodes.length)
-    check('the codes avoid the letters that are misread off paper',
-        recoveryCodes.every((code) => !/[ILOU]/.test(code)))
-
-    await page.click('#codes-noted')
-    await page.waitForSelector('.dropzone')
-    check('the right code opens the account and lands on the files', true)
-
-    // --- Files ------------------------------------------------------------
-    check('an empty store says so, rather than showing an empty table',
-        (await page.locator('.empty-note').count()) === 1)
-
-    await page.setInputFiles('#file-input', join(fixtures, 'my-expenses.csv'))
-    await page.waitForSelector('.data-table tbody tr')
-    const row = (await page.locator('.data-table tbody tr').first().innerText()).replace(/\s+/g, ' ')
-    check('the stored file is listed by what is in it',
-        row.includes('my-expenses_2024-01-15_2025-03-30_19') &&
-        row.includes('My Expenses') && row.includes('19'),
-        row.trim())
-    check('and keeps the name it arrived under beside it',
-        row.includes('my-expenses.csv'))
-
-    page.on('dialog', (dialog) => dialog.accept())
-    await page.click('.button-danger')
-    await page.waitForSelector('.empty-note')
-    check('deleting removes it from the list',
-        (await page.locator('.data-table tbody tr').count()) === 0)
-
-    // The frame around the pages follows the language, not only the pages themselves.
-    await page.selectOption('#lang-select', 'de')
-    await page.waitForFunction(() =>
-        document.querySelector('#sign-out')?.textContent?.trim() === 'Abmelden')
-    check('the navigation is translated along with the pages',
-        (await page.locator('.nav-links a').first().innerText()) === 'Dateien',
-        await page.locator('.nav-links a').first().innerText())
-
-    // --- Sign out and back in --------------------------------------------
     await page.click('#sign-out')
-    await page.waitForURL('**/anmelden')
-    check('signing out leads to the sign-in page',
-        new URL(page.url()).pathname === '/anmelden')
-
-    await page.goto(`${server.base}/`, { waitUntil: 'networkidle' })
-    check('and the files cannot be reached by typing the address',
-        new URL(page.url()).pathname === '/anmelden', new URL(page.url()).pathname)
-
-    await page.fill('input[type=password]', 'falsches-passwort')
-    await page.fill('input[inputmode=numeric]', codeFor(secret, 30_000))
-    await page.click('button[type=submit]')
+    await page.waitForURL('**/sign-in')
+    await signInWith(page, PASSWORD, codeFor(secret, STEP_MS))
     await page.waitForSelector('.form-error')
-    check('a wrong password is refused', (await page.locator('.form-error').count()) === 1)
+    check('the replaced authenticator stops working once the new one is confirmed', true)
 
-    await page.fill('input[type=password]', 'ein-langes-passwort')
-    await page.fill('input[inputmode=numeric]', codeFor(secret, 30_000))
-    await page.click('button[type=submit]')
+    await signInWith(page, PASSWORD, codeFor(replacement, STEP_MS))
     await page.waitForSelector('.dropzone')
-    check('the right one signs back in', true)
+    check('and the new one takes over', true)
 
-    // The code just used is now spent: the same one cannot sign in again.
+    // --- Password ---------------------------------------------------------
+    await page.click('a[href="/account"]')
+    await page.waitForSelector('#new-password')
+
+    // The sign-in just above spent the step after the current one, so the next free code is
+    // the one a step ahead - and the sign-ins below need a boundary to pass again.
+    await waitForNextStep()
+    await page.fill('input[autocomplete=current-password] >> nth=0', PASSWORD)
+    await page.fill('#new-password', NEW_PASSWORD)
+    await page.fill('input[pattern="[0-9]{6}"] >> nth=0', codeFor(replacement, STEP_MS))
+    await page.click('button:has-text("Passwort ändern")')
+    await page.waitForSelector('.done-note')
+    check('the password can be changed and the page says so',
+        (await page.locator('.done-note').innerText()).length > 0)
+
+    await waitForNextStep()
     await page.click('#sign-out')
-    await page.waitForURL('**/anmelden')
-    await page.fill('input[type=password]', 'ein-langes-passwort')
-    await page.fill('input[inputmode=numeric]', codeFor(secret, 30_000))
-    await page.click('button[type=submit]')
+    await page.waitForURL('**/sign-in')
+    await signInWith(page, PASSWORD, codeFor(replacement, STEP_MS))
     await page.waitForSelector('.form-error')
-    check('a code that was already used cannot sign in again',
-        new URL(page.url()).pathname === '/anmelden',
-        await page.locator('.form-error').innerText())
+    check('the old password no longer works', true)
+
+    await signInWith(page, NEW_PASSWORD, codeFor(replacement, STEP_MS))
+    await page.waitForSelector('.dropzone')
+    check('the new one does', true)
+
+    // --- Removing the passkey again ---------------------------------------
+    await page.click('a[href="/account"]')
+    await page.waitForSelector('#passkey-table')
+    await page.click('[data-remove-passkey]')
+    await page.waitForFunction(() => !document.querySelector('#passkey-table'))
+    check('a passkey can be taken away again',
+        (await page.locator('#passkey-table').count()) === 0)
 }

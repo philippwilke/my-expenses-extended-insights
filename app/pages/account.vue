@@ -31,7 +31,7 @@ const recoveryTotp = ref('')
 const totpPassword = ref('')
 const totpCode = ref('')
 
-const spentOnSignIn = computed(() => route.query.verbraucht)
+const spentOnSignIn = computed(() => route.query.used)
 
 async function run(what: string, action: () => Promise<void>) {
   busy.value = what

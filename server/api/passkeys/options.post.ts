@@ -10,8 +10,8 @@ export default defineEventHandler(async (event) => {
   const options = await generateRegistrationOptions({
     rpName: name,
     rpID: id,
-    userName: 'konto',
-    userDisplayName: 'Konto',
+    userName: 'account',
+    userDisplayName: 'Account',
     attestationType: 'none',
     excludeCredentials: auth.passkeys.map((passkey) => ({
       id: passkey.id,

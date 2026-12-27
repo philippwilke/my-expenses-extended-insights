@@ -4,7 +4,7 @@ import { signIn } from '../support/sign-in.mjs'
 /** The statement parser, now reading PDFs with the reader that ships with the app. */
 export default async function ({ page, server, fixtures, check }) {
     await signIn(page, server)
-    await page.click('a[href="/kontoauszug"]')
+    await page.click('a[href="/statement"]')
     await page.waitForSelector('#statement-input', { state: 'attached' })
 
     // --- A PayPay CSV -----------------------------------------------------
