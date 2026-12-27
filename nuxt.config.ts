@@ -1,6 +1,22 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { createRequire } from 'node:module'
+
+/**
+ * @nuxt/eslint is tooling: it generates the flat config `eslint.config.mjs` builds on, and
+ * nothing it adds reaches the delivered server. A production install (`npm ci --omit=dev`)
+ * therefore does not have it, and the build has to go on without it rather than fail.
+ */
+function lintModuleIfInstalled(): string[] {
+  try {
+    createRequire(import.meta.url).resolve('@nuxt/eslint')
+    return ['@nuxt/eslint']
+  } catch {
+    return []
+  }
+}
+
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint'],
+  modules: lintModuleIfInstalled(),
 
   compatibilityDate: '2026-01-01',
 

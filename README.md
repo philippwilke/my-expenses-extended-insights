@@ -148,6 +148,20 @@ than trusting the request, and falls back to `http://localhost:3000`, or to `POR
 is set. Serving on another port (`nuxt dev --port` does not reach the server) or another host
 means setting `NUXT_WEBAUTHN_ORIGIN`.
 
+## Dependencies
+
+`dependencies` are what the delivered server and the browser bundle import at runtime -
+`otpauth` among them, because `server/utils/auth.ts` verifies TOTP codes with it. Everything
+that only builds, lints or tests the project belongs under `devDependencies`, so
+`npm ci --omit=dev && npm run build` has to keep working.
+
+`overrides` pin two transitive packages that `nuxt`/`nitropack` pull in and that carried
+advisories: `tar` (node-tar, high) and the `minimatch` under `readdir-glob` (moderate). Both
+are build-time only and neither ships in `.output/server/node_modules`, but `npm audit` is kept
+at zero rather than annotated, since both fixes are patch bumps - the alternative, a major jump
+on `nuxt` or `nitropack`, would be a change of stack. Drop an override once the package above it
+depends on a fixed version by itself.
+
 ## Tests and linting
 
 ```sh
