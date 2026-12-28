@@ -1,0 +1,9 @@
+# Shipped as public/_nuxt/.htaccess (docs/deployment.md). Apache hands out the build's files
+# itself, without asking Node, so it sets the cache headers Nitro would otherwise set: every file
+# here carries a content hash in its name and never changes.
+#
+# Only directives netcup's Apache allows in .htaccess: a section such as <If> needs
+# "AllowOverride All", and without it Apache answers every request below with 500.
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>

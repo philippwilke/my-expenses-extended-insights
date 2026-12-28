@@ -1,0 +1,13 @@
+Date,Income,Expense,Currency,Category,Subcategory
+15.01.24,3000,,EUR,Einkommen,Gehalt
+16.01.24,,100,EUR,Wohnen,Miete
+17.01.24,,90,EUR,Lebensmittel,Markt
+18.01.24,,80,EUR,Transport,Bahn
+19.01.24,,70,EUR,Freizeit,Kino
+20.01.24,,60,EUR,Gesundheit,Apotheke
+21.01.24,,50,EUR,Bildung,Kurs
+22.01.24,,40,EUR,Kleidung,Schuhe
+23.01.24,,30,EUR,Technik,Kabel
+24.01.24,,20,EUR,Geschenke,Buch
+25.01.24,,10,EUR,Spenden,Verein
+26.01.24,,5,EUR,Sonstiges,Diverses

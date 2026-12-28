@@ -1,0 +1,41 @@
+name: Deliver
+description: Delivers a release to its stage on netcup with philippwilke/utils.
+
+# A local action sees neither `secrets` nor `vars`; the Deploy workflow hands both over whole.
+inputs:
+  stage:
+    description: By hand, Development or Production. Empty follows the release.
+    required: false
+    default: ''
+  secrets:
+    description: The workflow's secrets as JSON.
+    required: true
+  vars:
+    description: The workflow's variables as JSON.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: philippwilke/utils/actions/deploy/netcup-stages@8c314561aaad61ff2897464e820b0593826a00e4 # v0.12.0
+      with:
+        asset: my-expenses-insights-{version}-linux-x64.tar.gz
+        health-path: /api/health
+        restart: passenger
+        web-root: self
+        secrets: ${{ inputs.secrets }}
+        # Read by deploy/<stage>.env too: each stage's address is the variable of its own.
+        vars: ${{ inputs.vars }}
+        stage: ${{ inputs.stage }}
+        production-marker: my-expenses-insights
+        production-url: ${{ fromJSON(inputs.vars).PRODUCTION_URL }}
+        production-ssh-host: ${{ fromJSON(inputs.vars).DEPLOYMENT_SSH_HOST }}
+        production-ssh-user: ${{ fromJSON(inputs.secrets).DEPLOYMENT_SSH_USER }}
+        production-ssh-key: ${{ fromJSON(inputs.secrets).DEPLOYMENT_SSH_KEY }}
+        production-known-hosts: ${{ fromJSON(inputs.vars).DEPLOYMENT_SSH_KNOWN_HOSTS }}
+        dev-marker: my-expenses-insights-dev
+        dev-url: ${{ fromJSON(inputs.vars).DEV_URL }}
+        dev-ssh-host: ${{ fromJSON(inputs.vars).DEV_DEPLOYMENT_SSH_HOST }}
+        dev-ssh-user: ${{ fromJSON(inputs.secrets).DEV_DEPLOYMENT_SSH_USER }}
+        dev-ssh-key: ${{ fromJSON(inputs.secrets).DEV_DEPLOYMENT_SSH_KEY }}
+        dev-known-hosts: ${{ fromJSON(inputs.vars).DEV_DEPLOYMENT_SSH_KNOWN_HOSTS }}

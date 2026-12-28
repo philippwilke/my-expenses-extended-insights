@@ -1,0 +1,45 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 456 >>
+stream
+BT
+/F1 9 Tf
+12 TL
+40 800 Td
+(Triodos Bank) Tj T*
+(Kontoauszug Girokonto) Tj T*
+(IBAN: DE12 3456 7890 1234 5678 90) Tj T*
+(alter Kontostand vom 01.02.2024 1.250,00 H) Tj T*
+(03.02. 05.02. LASTSCHRIFT Stadtwerke Musterstadt Abschlag Strom 78,50 S) Tj T*
+(07.02. 07.02. GUTSCHRIFT Arbeitgeber GmbH Gehalt Februar 2.500,00 H) Tj T*
+(19.02. 20.02. KARTENZAHLUNG Supermarkt Filiale 12 85,40 S) Tj T*
+(neuer Kontostand vom 29.02.2024 3.586,10 H) Tj T*
+() Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000748 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+816
+%%EOF

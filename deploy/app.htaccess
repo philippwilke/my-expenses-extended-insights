@@ -1,0 +1,13 @@
+# Shipped as .htaccess in the root of the release package (docs/deployment.md).
+#
+# The document root is public/ inside the application directory, so nothing here is served.
+# Should the application directory itself end up as the document root, this keeps Apache from
+# handing out what must never travel over HTTP: the stage's settings with their secrets
+# (.env.json) and the server code.
+<IfModule mod_authz_core.c>
+  <FilesMatch "^(\.env\.json|app\.js|nitro\.json)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+
+RedirectMatch 404 ^/server(/|$)
