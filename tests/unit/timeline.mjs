@@ -51,12 +51,12 @@ export default async function spec({ check }) {
         [...inWeeks.entries()].join(','));
 
     // The palette is never cycled, so a ninth category shares one folded line.
-    const many = Array.from({ length: 10 }, (_, index) => `Kategorie ${index}`);
+    const many = Array.from({ length: 10 }, (_, index) => `Category ${index}`);
     const weights = new Map([['m', new Map(many.map((name, index) => [name, index + 1]))]]);
     const { named, folded } = splitSeries(many, weights, [{ key: 'm' }], 8);
     check('only as many categories as the palette has slots get a line of their own',
         named.length === 7 && folded.length === 3, `${named.length}/${folded.length}`);
     check('the largest categories keep their own line',
-        named[0] === 'Kategorie 9' && folded.includes('Kategorie 0'), named.join(','));
+        named[0] === 'Category 9' && folded.includes('Category 0'), named.join(','));
     check('a small set is never folded', splitSeries(['a', 'b'], weights, [{ key: 'm' }], 8).folded.length === 0);
 }
