@@ -1,5 +1,5 @@
 import { verifyRegistrationResponse } from '@simplewebauthn/server'
-import type { RegistrationResponseJSON } from '@simplewebauthn/server'
+import type { RegistrationResponseJSON, VerifiedRegistrationResponse } from '@simplewebauthn/server'
 
 export default defineEventHandler(async (event) => {
   await requireSession(event)
@@ -15,12 +15,22 @@ export default defineEventHandler(async (event) => {
   }
 
   const { id, origin } = relyingParty(event)
-  const verification = await verifyRegistrationResponse({
-    response: body.response,
-    expectedChallenge: await takeChallenge(body.challengeId),
-    expectedOrigin: origin,
-    expectedRPID: id,
-  })
+  const expectedChallenge = await takeChallenge(body.challengeId)
+
+  // A response whose fields are all there but decode to nothing makes the library throw
+  // instead of reporting an unverified result. That is still the caller's own input, so it
+  // is answered like any other unusable passkey response rather than as a server error.
+  let verification: VerifiedRegistrationResponse
+  try {
+    verification = await verifyRegistrationResponse({
+      response: body.response,
+      expectedChallenge,
+      expectedOrigin: origin,
+      expectedRPID: id,
+    })
+  } catch {
+    throw createError({ statusCode: 400, statusMessage: 'The passkey could not be verified' })
+  }
 
   const credential = verification.registrationInfo?.credential
   if (!verification.verified || !credential) {

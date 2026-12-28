@@ -1,5 +1,9 @@
 import { verifyAuthenticationResponse } from '@simplewebauthn/server'
-import type { AuthenticationResponseJSON, AuthenticatorTransport } from '@simplewebauthn/server'
+import type {
+  AuthenticationResponseJSON,
+  AuthenticatorTransport,
+  VerifiedAuthenticationResponse,
+} from '@simplewebauthn/server'
 
 /**
  * A passkey replaces password and code together: the authenticator already proved possession,
@@ -22,18 +26,30 @@ export default defineEventHandler(async (event) => {
   }
 
   const { id, origin } = relyingParty(event)
-  const verification = await verifyAuthenticationResponse({
-    response: body.response,
-    expectedChallenge: await takeChallenge(body.challengeId),
-    expectedOrigin: origin,
-    expectedRPID: id,
-    credential: {
-      id: passkey.id,
-      publicKey: Buffer.from(passkey.publicKey, 'base64url'),
-      counter: passkey.counter,
-      transports: passkey.transports as AuthenticatorTransport[] | undefined,
-    },
-  })
+  const expectedChallenge = await takeChallenge(body.challengeId)
+
+  // A response whose fields are all there but decode to nothing makes the library throw
+  // instead of reporting an unverified result. It is answered like any other response that
+  // does not verify - a failed attempt, not a server error - so it neither reports a 5xx for
+  // the caller's own input nor slips past the attempt counter.
+  let verification: VerifiedAuthenticationResponse
+  try {
+    verification = await verifyAuthenticationResponse({
+      response: body.response,
+      expectedChallenge,
+      expectedOrigin: origin,
+      expectedRPID: id,
+      credential: {
+        id: passkey.id,
+        publicKey: Buffer.from(passkey.publicKey, 'base64url'),
+        counter: passkey.counter,
+        transports: passkey.transports as AuthenticatorTransport[] | undefined,
+      },
+    })
+  } catch {
+    await recordFailure(key)
+    throw createError({ statusCode: 401, statusMessage: 'The passkey could not be verified' })
+  }
 
   if (!verification.verified) {
     await recordFailure(key)

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Secret, TOTP } from 'otpauth'
 
 import { createClient, startAppServer } from '../support/app-server.mjs'
@@ -56,6 +58,49 @@ export default async function spec({ server, client, check }) {
             clientExtensionResults: {},
             response: { clientDataJSON: '', attestationObject: '' },
         }
+
+        // Every field the route asks for is present, but none of it decodes. The library
+        // throws on that rather than reporting an unverified result, and the throw belongs to
+        // the caller's input: a 5xx here would hide it among the server's own failures.
+        const malformedResponse = {
+            id: 'not-a-real-credential',
+            rawId: 'not-a-real-credential',
+            type: 'public-key',
+            clientExtensionResults: {},
+            response: { clientDataJSON: 'not-base64', attestationObject: 'not-base64' },
+        }
+
+        const freshChallenge = await call('/api/passkeys/options', { method: 'POST' })
+        const malformedRegistration = await call('/api/passkeys', {
+            method: 'POST',
+            body: { challengeId: freshChallenge.data.challengeId, response: malformedResponse },
+        })
+        check('an unusable registration response is turned away as the caller\'s error',
+            malformedRegistration.status >= 400 && malformedRegistration.status < 500,
+            `${malformedRegistration.status} ${JSON.stringify(malformedRegistration.data)}`)
+
+        // Signing in only reaches verification once a passkey with that id is on file. No
+        // authenticator can be driven from here, so the entry is seeded on disk; the route
+        // reads the file per call, and the public key only has to be the wrong one.
+        const authPath = join(server.dataDir, 'auth.json')
+        const stored = JSON.parse(readFileSync(authPath, 'utf8'))
+        stored.passkeys.push({
+            id: malformedResponse.id,
+            publicKey: Buffer.alloc(32).toString('base64url'),
+            counter: 0,
+            name: 'Seeded',
+            createdAt: new Date().toISOString(),
+        })
+        writeFileSync(authPath, JSON.stringify(stored, null, 2))
+
+        const loginChallenge = await call('/api/auth/passkey-options', { method: 'POST' })
+        const malformedLogin = await call('/api/auth/passkey-login', {
+            method: 'POST',
+            body: { challengeId: loginChallenge.data.challengeId, response: malformedResponse },
+        })
+        check('and so is an unusable sign-in response',
+            malformedLogin.status >= 400 && malformedLogin.status < 500,
+            `${malformedLogin.status} ${JSON.stringify(malformedLogin.data)}`)
 
         const survived = await call('/api/passkeys', {
             method: 'POST',
