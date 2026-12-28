@@ -1,7 +1,7 @@
 import { Secret, TOTP } from 'otpauth'
 import { createClient, startAppServer } from '../support/app-server.mjs'
 
-const PASSWORD = 'ein-langes-passwort'
+const PASSWORD = 'a-long-password'
 
 const codeFor = (secret) =>
     new TOTP({ algorithm: 'SHA1', digits: 6, period: 30, secret: Secret.fromBase32(secret) })

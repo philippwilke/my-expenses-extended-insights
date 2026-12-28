@@ -16,7 +16,7 @@ export default async function ({ page, server, fixtures, check }) {
         new URL(page.url()).pathname === '/setup', new URL(page.url()).pathname)
 
     await page.fill('input[type=password] >> nth=0', server.setupToken)
-    await page.fill('input[type=password] >> nth=1', 'ein-langes-passwort')
+    await page.fill('input[type=password] >> nth=1', 'a-long-password')
     await page.click('button[type=submit]')
     await page.waitForSelector('.secret-code')
 
@@ -85,13 +85,13 @@ export default async function ({ page, server, fixtures, check }) {
     check('and the files cannot be reached by typing the address',
         new URL(page.url()).pathname === '/sign-in', new URL(page.url()).pathname)
 
-    await page.fill('input[type=password]', 'falsches-passwort')
+    await page.fill('input[type=password]', 'wrong-password')
     await page.fill('input[inputmode=numeric]', codeFor(secret, 30_000))
     await page.click('button[type=submit]')
     await page.waitForSelector('.form-error')
     check('a wrong password is refused', (await page.locator('.form-error').count()) === 1)
 
-    await page.fill('input[type=password]', 'ein-langes-passwort')
+    await page.fill('input[type=password]', 'a-long-password')
     await page.fill('input[inputmode=numeric]', codeFor(secret, 30_000))
     await page.click('button[type=submit]')
     await page.waitForSelector('.dropzone')
@@ -100,7 +100,7 @@ export default async function ({ page, server, fixtures, check }) {
     // The code just used is now spent: the same one cannot sign in again.
     await page.click('#sign-out')
     await page.waitForURL('**/sign-in')
-    await page.fill('input[type=password]', 'ein-langes-passwort')
+    await page.fill('input[type=password]', 'a-long-password')
     await page.fill('input[inputmode=numeric]', codeFor(secret, 30_000))
     await page.click('button[type=submit]')
     await page.waitForSelector('.form-error')

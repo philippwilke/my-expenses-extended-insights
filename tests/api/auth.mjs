@@ -26,17 +26,17 @@ export default async function ({ server, client, check }) {
 
     // --- Setup ------------------------------------------------------------
     const wrongToken = await call('/api/auth/setup', {
-        method: 'POST', body: { token: 'nope', password: 'ein-langes-passwort' },
+        method: 'POST', body: { token: 'nope', password: 'a-long-password' },
     })
     check('setup refuses a wrong token', wrongToken.status === 403)
 
     const shortPassword = await call('/api/auth/setup', {
-        method: 'POST', body: { token: server.setupToken, password: 'kurz' },
+        method: 'POST', body: { token: server.setupToken, password: 'short' },
     })
     check('setup refuses a short password', shortPassword.status === 400)
 
     const setup = await call('/api/auth/setup', {
-        method: 'POST', body: { token: server.setupToken, password: 'ein-langes-passwort' },
+        method: 'POST', body: { token: server.setupToken, password: 'a-long-password' },
     })
     check('setup hands back a secret to scan',
         setup.status === 200 && setup.data.otpauthUri.startsWith('otpauth://totp/'))
@@ -56,14 +56,14 @@ export default async function ({ server, client, check }) {
 
     check('setup cannot be run a second time',
         (await call('/api/auth/setup', {
-            method: 'POST', body: { token: server.setupToken, password: 'ein-anderes-passwort' },
+            method: 'POST', body: { token: server.setupToken, password: 'another-password' },
         })).status === 409)
 
     // --- Credentials on disk ---------------------------------------------
     const stored = JSON.parse(readFileSync(join(server.dataDir, 'auth.json'), 'utf8'))
     check('the password is stored as a scrypt hash, never in the clear',
         stored.passwordHash.startsWith('scrypt$') &&
-        !JSON.stringify(stored).includes('ein-langes-passwort'))
+        !JSON.stringify(stored).includes('a-long-password'))
     check('the confirmed step is recorded, which is what blocks a replay',
         stored.totp.confirmed === true && typeof stored.totp.lastUsedStep === 'number')
 
@@ -73,7 +73,7 @@ export default async function ({ server, client, check }) {
         (await call('/api/uploads')).status === 401)
 
     const replay = await call('/api/auth/login', {
-        method: 'POST', body: { password: 'ein-langes-passwort', code },
+        method: 'POST', body: { password: 'a-long-password', code },
     })
     check('a code that was already used is refused', replay.status === 401)
 
@@ -81,7 +81,7 @@ export default async function ({ server, client, check }) {
     const next = codeFor(setup.data.secret, 30_000)
 
     const farFuture = await call('/api/auth/login', {
-        method: 'POST', body: { password: 'ein-langes-passwort', code: codeFor(setup.data.secret, 300_000) },
+        method: 'POST', body: { password: 'a-long-password', code: codeFor(setup.data.secret, 300_000) },
     })
     check('a code from far outside the drift window is refused', farFuture.status === 401)
 
@@ -93,7 +93,7 @@ export default async function ({ server, client, check }) {
         /password or code/i.test(wrongPassword.data.statusMessage), wrongPassword.data.statusMessage)
 
     const signedIn = await call('/api/auth/login', {
-        method: 'POST', body: { password: 'ein-langes-passwort', code: next },
+        method: 'POST', body: { password: 'a-long-password', code: next },
     })
     check('password and a fresh code sign in', signedIn.status === 200)
     check('the session reaches protected routes again',

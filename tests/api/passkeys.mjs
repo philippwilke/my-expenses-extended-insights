@@ -5,7 +5,7 @@ import { Secret, TOTP } from 'otpauth'
 
 import { createClient, startAppServer } from '../support/app-server.mjs'
 
-const PASSWORD = 'ein-langes-passwort'
+const PASSWORD = 'a-long-password'
 const EXPIRED_MESSAGE = 'The passkey request expired, try again'
 
 const codeFor = (secret, offsetMs = 0) =>

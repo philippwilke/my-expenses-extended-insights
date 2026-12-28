@@ -5,7 +5,7 @@ import { Secret, TOTP } from 'otpauth'
  * TOTP secret, so a spec can sign in again later - with the next step's code, since the one
  * used here is spent - and the recovery codes the setup issued, which are shown only once.
  */
-export async function signIn(page, server, password = 'ein-langes-passwort') {
+export async function signIn(page, server, password = 'a-long-password') {
     await page.goto(`${server.base}/`, { waitUntil: 'networkidle' })
     await page.fill('input[type=password] >> nth=0', server.setupToken)
     await page.fill('input[type=password] >> nth=1', password)

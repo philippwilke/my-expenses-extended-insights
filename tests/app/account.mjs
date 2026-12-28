@@ -35,8 +35,8 @@ async function withVirtualAuthenticator(page) {
     return { client, authenticatorId }
 }
 
-const PASSWORD = 'ein-langes-passwort'
-const NEW_PASSWORD = 'ein-anderes-langes-passwort'
+const PASSWORD = 'a-long-password'
+const NEW_PASSWORD = 'another-long-password'
 
 const signInWith = async (page, password, code) => {
     await page.fill('input[type=password]', password)

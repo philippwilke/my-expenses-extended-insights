@@ -13,7 +13,7 @@ export default async function ({ server, client, fixtures, check }) {
 
     // Sign in first: nothing below is reachable otherwise, which the auth spec proves.
     const setup = await call('/api/auth/setup', {
-        method: 'POST', body: { token: server.setupToken, password: 'ein-langes-passwort' },
+        method: 'POST', body: { token: server.setupToken, password: 'a-long-password' },
     })
     const code = new TOTP({
         algorithm: 'SHA1', digits: 6, period: 30, secret: Secret.fromBase32(setup.data.secret),

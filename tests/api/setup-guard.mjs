@@ -4,7 +4,7 @@ import { Secret, TOTP } from 'otpauth'
 
 import { createClient, startAppServer } from '../support/app-server.mjs'
 
-const PASSWORD = 'ein-langes-passwort'
+const PASSWORD = 'a-long-password'
 const ATTEMPTS = 12
 
 const codeFor = (secret) =>
