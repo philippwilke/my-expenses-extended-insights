@@ -297,6 +297,17 @@ export default async function ({ page, server, fixtures, check }) {
         && /48/.test(await listed.first().innerText()),
         await listed.first().innerText())
 
+    // The tile says only that something behind the total was approximated. The marker on the
+    // booking's own row is what ties that back to a single amount, so it is held here as well,
+    // and in the very row the list above named.
+    await page.click('[data-view="transactions"]')
+    await page.waitForSelector('#tx-table')
+    const onigiriRow = page.locator('#transactions-table-body tr', { hasText: 'Onigiri' })
+    check('the booking itself is flagged in the list too',
+        (await page.locator('#transactions-table-body .rate-approximate').count()) > 0
+        && (await onigiriRow.locator('.rate-approximate').count()) === 1,
+        await onigiriRow.first().innerText())
+
     await page.unroute('**/api/rates/**')
 
     // --- Starting over -----------------------------------------------------
